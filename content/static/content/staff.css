@@ -58,6 +58,8 @@ h2 { margin: 36px 0 12px; color: var(--green); font-size: 20px; }
 .sideMenu a[aria-current] { border-left-color: var(--maroon); color: var(--maroon); font-weight: 600; }
 main { flex: 1; min-width: 0; max-width: 980px; padding: 28px 32px 60px; }
 
+main:only-child { margin: 0 auto; }
+
 .pageHeading { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
 .mainButton {
   display: inline-block;

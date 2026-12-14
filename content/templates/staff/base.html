@@ -11,13 +11,13 @@
 <body>
   <header class="topBar">
     <a class="siteName" href="{% url 'staffDashboard' %}">UP Davao <span>CMS</span></a>
-    {% if user.is_authenticated %}
     <div class="account">
       <a href="{% url 'landingPage' %}">View site</a>
+      {% if user.is_authenticated %}
       <span>{{ user.username }}</span>
       <form method="post" action="{% url 'staffLogout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
+      {% endif %}
     </div>
-    {% endif %}
   </header>
   <div class="workspace">
     {% if user.is_authenticated %}

@@ -191,6 +191,9 @@ class StaffAccessTests(SeededTestCase):
         self.assertContains(response, "Open the CMS")
         self.assertNotContains(response, "Staff log in")
 
+    def testLoginPageLinksBackToTheSite(self):
+        self.assertContains(self.client.get(reverse("staffLogin")), f'href="{reverse("landingPage")}">View site')
+
     def testAccountWithoutRoleIsRefused(self):
         self.client.force_login(User.objects.create_user("visitor"))
         for staffUrl in (reverse("staffDashboard"), reverse("contentList", args=["news"])):
