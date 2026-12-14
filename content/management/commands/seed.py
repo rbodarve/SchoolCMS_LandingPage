@@ -36,7 +36,7 @@ PROGRAMS = [
      "Five years of design studio, with site work in Poblacion and the coastal barangays."),
     ("BS Computer Science", "undergraduate", "published", "",
      "Programming, data and systems, ending in a year-long project for a local office."),
-    ("BA Communication and Media Arts", "undergraduate", "published", "lectureSeminar.jpg",
+    ("BA Communication and Media Arts", "undergraduate", "published", "",
      "Writing, film and radio in English, Filipino and Bisaya."),
     ("BS Food Technology", "undergraduate", "published", "",
      "Food chemistry, safety and product development, using cacao, durian and other local crops."),
@@ -47,7 +47,7 @@ PROGRAMS = [
 ]
 
 NEWS = [
-    ("Applications for next school year are open", 2, "published", "adminBuilding.jpg",
+    ("Applications for next school year are open", 2, "published", "lectureSeminar.jpg",
      "The Registrar now accepts applications for all undergraduate programs. Applicants need a Grade 12 report card, "
      "a birth certificate and two ID photos.\n\nBring the documents to the Registrar's Office, Monday to Friday, "
      "8 AM to 4 PM."),

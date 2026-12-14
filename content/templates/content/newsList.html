@@ -1,0 +1,15 @@
+{% extends "content/base.html" %}
+{% block title %}News | {{ siteSettings.schoolName }}{% endblock %}
+{% block main %}
+<section class="section">
+  <h1>News <span>from campus</span></h1>
+  {% for newsItem in newsItems %}
+  <article class="newsRow">
+    <time datetime="{{ newsItem.publishDate|date:'Y-m-d' }}">{{ newsItem.publishDate|date:"F j, Y" }}</time>
+    <h2><a href="{% url 'newsDetail' newsItem.pk %}">{{ newsItem.newsTitle }}</a></h2>
+  </article>
+  {% empty %}
+  <p>There is no news yet.</p>
+  {% endfor %}
+</section>
+{% endblock %}

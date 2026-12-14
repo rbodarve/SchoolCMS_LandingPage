@@ -1,0 +1,11 @@
+{% extends "content/base.html" %}
+{% block title %}{{ newsItem.newsTitle }} | {{ siteSettings.schoolName }}{% endblock %}
+{% block main %}
+<article class="story">
+  <time datetime="{{ newsItem.publishDate|date:'Y-m-d' }}">{{ newsItem.publishDate|date:"F j, Y" }}</time>
+  <h1>{{ newsItem.newsTitle }}</h1>
+  {% if newsItem.newsImage %}<img src="{{ newsItem.newsImage.url }}" alt="">{% endif %}
+  {{ newsItem.newsBody|linebreaks }}
+  <a class="arrowLink" href="{% url 'newsList' %}"><svg aria-hidden="true"><use href="#arrow"/></svg>All news</a>
+</article>
+{% endblock %}

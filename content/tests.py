@@ -1,5 +1,6 @@
 import shutil
 import tempfile
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -7,6 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from content.blobStorage import BlobStorage
 from content.models import ContactMessage, Event, News, Program, SiteSettings, Testimonial
@@ -49,6 +51,42 @@ class LandingPageTests(SeededTestCase):
         for contentModel in (Program, News, Event):
             for draft in contentModel.objects.filter(status="draft"):
                 self.assertNotContains(response, str(draft))
+
+
+    def testNewsPagesHideDrafts(self):
+        self.assertNotContains(self.client.get(reverse("newsList")), self.draftNews.newsTitle)
+        self.assertEqual(self.client.get(reverse("newsDetail", args=[self.draftNews.pk])).status_code, 404)
+        self.assertContains(
+            self.client.get(reverse("newsDetail", args=[self.publishedNews.pk])), self.publishedNews.newsTitle
+        )
+
+    def testPastEventsAreHidden(self):
+        pastEvent = Event.objects.published().first()
+        pastEvent.startsAt = timezone.now() - timedelta(days=1)
+        pastEvent.save()
+        self.assertNotContains(self.client.get(reverse("landingPage")), pastEvent.eventTitle)
+
+
+class ContactFormTests(TestCase):
+    formData = {
+        "senderFirstName": "Ana",
+        "senderLastName": "Reyes",
+        "senderEmail": "ana@mail.example",
+        "messageText": "When does enrollment start?",
+    }
+
+    def testMessageIsSaved(self):
+        response = self.client.post(reverse("landingPage"), self.formData, follow=True)
+        self.assertContains(response, "Your message was sent")
+        contactMessage = ContactMessage.objects.get()
+        self.assertEqual(contactMessage.senderEmail, "ana@mail.example")
+        self.assertFalse(contactMessage.isRead)
+
+    def testWrongEmailIsNotSaved(self):
+        response = self.client.post(reverse("landingPage"), self.formData | {"senderEmail": "ana"})
+        self.assertContains(response, "Your message was not sent")
+        self.assertContains(response, "When does enrollment start?")
+        self.assertFalse(ContactMessage.objects.exists())
 
 
 class EmptySiteTests(TestCase):

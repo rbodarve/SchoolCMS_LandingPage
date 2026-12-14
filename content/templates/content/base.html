@@ -1,0 +1,65 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="{{ siteSettings.schoolTagline }}">
+  <title>{% block title %}{{ siteSettings.schoolName }}{% endblock %}</title>
+  <link rel="preload" href="{% static 'content/fonts/marcellus.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'content/site.css' %}">
+</head>
+<body>
+  <a class="skipLink" href="#main">Skip to content</a>
+  <p class="demoNotice">Demo project. This is not an official University of the Philippines website.</p>
+  <div class="topBar">
+    <span>{{ siteSettings.schoolTagline }}</span>
+    <a href="{% url 'staffLogin' %}">Staff log in</a>
+  </div>
+  <header class="siteHeader">
+    <a class="schoolMark" href="{% url 'landingPage' %}">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#emblem"/></svg>
+      <span>{{ siteSettings.schoolName }}</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="{% url 'landingPage' %}#about">About</a>
+      <a href="{% url 'landingPage' %}#programs">Programs</a>
+      <a href="{% url 'landingPage' %}#news">News</a>
+      <a href="{% url 'landingPage' %}#events">Events</a>
+      <a href="{% url 'landingPage' %}#contact">Contact</a>
+    </nav>
+  </header>
+  <main id="main">{% block main %}{% endblock %}</main>
+  <footer class="siteFooter">
+    <div>
+      <p class="footerName">{{ siteSettings.schoolName }}</p>
+      <p>{{ siteSettings.addressComplete }} {{ siteSettings.zipCode }}</p>
+    </div>
+    <p class="photoCredits">
+      Photos from Wikimedia Commons, resized:
+      <a href="https://commons.wikimedia.org/wiki/File:University_of_the_Philippines_Mindanao,_Administration_Building_and_Oblation_Circle.jpg">Administration building</a>
+      and <a href="https://commons.wikimedia.org/wiki/File:UP_Mindanao_Lecture_Seminar.JPG">seminar</a> by Sam Sanchez
+      (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>);
+      <a href="https://commons.wikimedia.org/wiki/File:Upmin-atrium.jpg">atrium</a>
+      (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>),
+      <a href="https://commons.wikimedia.org/wiki/File:Upmin-pathwalk.jpg">path walk</a>
+      (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>)
+      and <a href="https://commons.wikimedia.org/wiki/File:UP_Mindanao_Main_Library_(August_2019).jpg">library</a>
+      (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) by S5switch;
+      <a href="https://commons.wikimedia.org/wiki/File:Quezon_Boulevard_Davao_01.jpg">Quezon Boulevard</a> by Teemu Väisänen
+      (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).
+    </p>
+  </footer>
+  <svg class="symbols" aria-hidden="true">
+    <symbol id="emblem" viewBox="0 0 48 48">
+      <path d="M24 3 45 24 24 45 3 24Z" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M24 11 37 24 24 37 11 24Z" fill="currentColor"/>
+      <path d="M24 18 30 24 24 30 18 24Z" fill="#fff"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 20 16">
+      <path d="M1 1 19 8 1 15 5 8Z" fill="currentColor"/>
+    </symbol>
+  </svg>
+</body>
+</html>

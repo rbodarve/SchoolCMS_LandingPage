@@ -6,6 +6,8 @@ from content import views
 
 urlpatterns = [
     path("", views.landingPage, name="landingPage"),
+    path("news/", views.newsList, name="newsList"),
+    path("news/<int:newsId>/", views.newsDetail, name="newsDetail"),
     path("staff/", include("content.staffUrls")),
 ]
 

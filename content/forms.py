@@ -3,6 +3,8 @@ import re
 from django import forms
 from django.core.exceptions import ValidationError
 
+from .models import ContactMessage
+
 MAX_IMAGE_MEGABYTES = 4
 
 
@@ -29,3 +31,21 @@ class StaffForm(forms.ModelForm):
                 field.widget = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
             elif isinstance(field, forms.DateField):
                 field.widget = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+
+
+class ContactForm(forms.ModelForm):
+    class Meta:
+        model = ContactMessage
+        fields = ["senderFirstName", "senderLastName", "senderEmail", "messageText"]
+        labels = {
+            "senderFirstName": "First name",
+            "senderLastName": "Last name",
+            "senderEmail": "Email",
+            "messageText": "Message",
+        }
+        widgets = {
+            "senderFirstName": forms.TextInput(attrs={"autocomplete": "given-name"}),
+            "senderLastName": forms.TextInput(attrs={"autocomplete": "family-name"}),
+            "senderEmail": forms.EmailInput(attrs={"autocomplete": "email"}),
+            "messageText": forms.Textarea(attrs={"rows": 5}),
+        }

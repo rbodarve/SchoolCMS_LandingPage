@@ -52,9 +52,9 @@ Program, News, Event and Testimonial share one set of list, form and delete view
 - [x] **3b. Vercel.** Log in, link the project, add a hosted database and image storage, deploy.
   Vercel does not keep SQLite data or uploaded files between requests.
   Check: content edited on the live site is still there after a new deployment.
-- [ ] **4. Landing page (2 h).** Hero, about, programs, news, events, testimonials, contact form. News detail page.
+- [x] **4. Landing page (2 h).** Hero, about, programs, news, events, testimonials, contact form. News detail page.
   Check: correct at 375 px and 1280 px; a message sent from the form appears in the inbox.
-- [ ] **5. Tests (45 min).** Drafts stay hidden; visitors cannot open the CMS; an Editor cannot publish or delete;
+- [x] **5. Tests (45 min).** Drafts stay hidden; visitors cannot open the CMS; an Editor cannot publish or delete;
   the contact form saves; a non-image upload is rejected.
   Check: `manage.py test` passes.
 - [ ] **6. README and review (45 min).** Run steps, demo accounts, screenshots, credits, code and security review.

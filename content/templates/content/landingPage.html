@@ -1,22 +1,110 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>{{ siteSettings.schoolName }}</title>
-</head>
-<body>
-  <p>Demo project. This is not an official University of the Philippines website.</p>
-  <h1>{{ siteSettings.heroHeading }}</h1>
-  <p>{{ siteSettings.heroText }}</p>
-  <h2>Programs</h2>
-  <ul>{% for program in programs %}<li>{{ program.programName }}</li>{% endfor %}</ul>
-  <h2>News</h2>
-  <ul>{% for newsItem in newsItems %}<li>{{ newsItem.newsTitle }}</li>{% endfor %}</ul>
-  <h2>Events</h2>
-  <ul>{% for event in events %}<li>{{ event.eventTitle }}</li>{% endfor %}</ul>
-  <h2>Students</h2>
-  <ul>{% for testimonial in testimonials %}<li>{{ testimonial }}</li>{% endfor %}</ul>
-</body>
-</html>
+{% extends "content/base.html" %}
+{% block main %}
+<section class="hero">
+  {% if siteSettings.heroImage %}<img src="{{ siteSettings.heroImage.url }}" alt="The {{ siteSettings.schoolName }} campus" fetchpriority="high">{% endif %}
+  <div class="heroPanel">
+    <h1>{{ siteSettings.heroHeading }}</h1>
+    <p>{{ siteSettings.heroText }}</p>
+    <a class="arrowLink" href="#programs"><svg aria-hidden="true"><use href="#arrow"/></svg>See the programs</a>
+  </div>
+</section>
+
+<section class="splitPanel" id="about">
+  {% if siteSettings.aboutImage %}<img src="{{ siteSettings.aboutImage.url }}" alt="" loading="lazy">{% endif %}
+  <div class="splitText">
+    <div class="emblemRow"><svg aria-hidden="true"><use href="#emblem"/></svg></div>
+    <h2>{{ siteSettings.aboutHeading }}</h2>
+    {{ siteSettings.aboutText|linebreaks }}
+    <a class="arrowLink" href="#contact"><svg aria-hidden="true"><use href="#arrow"/></svg>Ask us a question</a>
+  </div>
+</section>
+
+{% if programs %}
+<section class="section" id="programs">
+  <h2>Programs <span>of study</span></h2>
+  <ul class="programList">
+    {% for program in programs %}
+    <li>
+      <p class="programLevel">{{ program.get_programLevel_display }}</p>
+      <div>
+        <h3>{{ program.programName }}</h3>
+        <p>{{ program.programSummary }}</p>
+      </div>
+      {% if program.programImage %}<img src="{{ program.programImage.url }}" alt="" loading="lazy">{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if testimonials %}
+<section class="studentBand" aria-labelledby="studentsHeading">
+  <h2 id="studentsHeading">From our students</h2>
+  <div class="quoteRow">
+    {% for testimonial in testimonials %}
+    <figure>
+      <blockquote>{{ testimonial.quoteText }}</blockquote>
+      <figcaption>
+        {% if testimonial.studentPhoto %}<img src="{{ testimonial.studentPhoto.url }}" alt="" loading="lazy">{% endif %}
+        <span><strong>{{ testimonial }}</strong>{{ testimonial.studentCourse }}</span>
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if newsItems %}
+<section class="section" id="news">
+  <h2>News <span>from campus</span></h2>
+  <div class="newsLayout">
+    {% for newsItem in newsItems %}
+    <article class="{% if forloop.first %}leadStory{% else %}smallStory{% endif %}">
+      {% if newsItem.newsImage %}<img src="{{ newsItem.newsImage.url }}" alt="" loading="lazy">{% endif %}
+      <div>
+        <time datetime="{{ newsItem.publishDate|date:'Y-m-d' }}">{{ newsItem.publishDate|date:"F j, Y" }}</time>
+        <h3><a href="{% url 'newsDetail' newsItem.pk %}">{{ newsItem.newsTitle }}</a></h3>
+        {% if forloop.first %}<p>{{ newsItem.newsBody|truncatewords:32 }}</p>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  <a class="arrowLink" href="{% url 'newsList' %}"><svg aria-hidden="true"><use href="#arrow"/></svg>All news</a>
+</section>
+{% endif %}
+
+{% if events %}
+<section class="section" id="events">
+  <h2>Upcoming <span>events</span></h2>
+  <ol class="eventList">
+    {% for event in events %}
+    <li>
+      <time datetime="{{ event.startsAt|date:'c' }}"><b>{{ event.startsAt|date:"j" }}</b>{{ event.startsAt|date:"F Y" }}</time>
+      <h3>{{ event.eventTitle }}</h3>
+      <p>{{ event.startsAt|date:"l, g:i A" }}<br>{{ event.eventLocation }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+<section class="contactPanel" id="contact">
+  <div class="contactDetails">
+    <h2>Contact us</h2>
+    <address>
+      {{ siteSettings.addressComplete }} {{ siteSettings.zipCode }}<br>
+      {{ siteSettings.phoneNumber }}<br>
+      <a href="mailto:{{ siteSettings.schoolEmail }}">{{ siteSettings.schoolEmail }}</a>
+    </address>
+  </div>
+  <form method="post" action="{% url 'landingPage' %}#contact">
+    {% for message in messages %}{% if message.extra_tags == "contact" %}<p class="sentNotice" role="status">{{ message }}</p>{% endif %}{% endfor %}
+    {% if contactForm.errors %}<p class="formError" role="alert">Your message was not sent. Check the marked fields.</p>{% endif %}
+    {% csrf_token %}
+    {% for field in contactForm %}
+    <div class="formField {{ field.name }}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+    <button type="submit">Send message</button>
+  </form>
+</section>
+{% endblock %}
