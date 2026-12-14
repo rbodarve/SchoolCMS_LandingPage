@@ -1,3 +1,4 @@
+import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -83,7 +84,8 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         self.createStaffAccounts()
-        self.createContent()
+        if not SiteSettings.objects.exists():
+            self.createContent()
         self.stdout.write(self.style.SUCCESS("Demo data is ready."))
 
     def createStaffAccounts(self):
@@ -97,7 +99,10 @@ class Command(BaseCommand):
         editorGroup, _ = Group.objects.get_or_create(name="Editor")
         editorGroup.permissions.set(contentPermissions.filter(codename__in=editorCodenames))
 
-        demoAccounts = [("admin", "upDavaoAdmin1", adminGroup), ("editor", "upDavaoEditor1", editorGroup)]
+        demoAccounts = [
+            ("admin", os.environ.get("ADMIN_PASSWORD", "upDavaoAdmin1"), adminGroup),
+            ("editor", os.environ.get("EDITOR_PASSWORD", "upDavaoEditor1"), editorGroup),
+        ]
         for username, password, group in demoAccounts:
             user, isNewUser = User.objects.get_or_create(username=username)
             if isNewUser:
@@ -106,10 +111,9 @@ class Command(BaseCommand):
             user.groups.add(group)
 
     def createContent(self):
-        siteSettings, isNewSettings = SiteSettings.objects.get_or_create(pk=1, defaults=SITE_SETTINGS)
-        if isNewSettings:
-            self.attachImage(siteSettings.heroImage, "adminBuilding.jpg")
-            self.attachImage(siteSettings.aboutImage, "pathwalk.jpg")
+        siteSettings = SiteSettings.objects.create(**SITE_SETTINGS)
+        self.attachImage(siteSettings.heroImage, "adminBuilding.jpg")
+        self.attachImage(siteSettings.aboutImage, "pathwalk.jpg")
 
         for displayOrder, (programName, programLevel, status, imageName, programSummary) in enumerate(
             PROGRAMS, start=1

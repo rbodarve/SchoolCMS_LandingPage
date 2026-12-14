@@ -1,5 +1,6 @@
 import shutil
 import tempfile
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -7,6 +8,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from content.blobStorage import BlobStorage
 from content.models import ContactMessage, Event, News, Program, SiteSettings, Testimonial
 
 temporaryMediaFolder = tempfile.mkdtemp()
@@ -28,6 +30,11 @@ class SeededTestCase(TestCase):
 
 
 class SeedTests(SeededTestCase):
+    def testSeedDoesNotRestoreDeletedContent(self):
+        Testimonial.objects.all().delete()
+        call_command("seed", verbosity=0)
+        self.assertFalse(Testimonial.objects.exists())
+
     def testSeedTwiceAddsNoDuplicates(self):
         contentModels = [Program, News, Event, Testimonial, SiteSettings, ContactMessage, User]
         countsBefore = [model.objects.count() for model in contentModels]
@@ -160,3 +167,17 @@ class AdminTests(SeededTestCase):
         self.assertTrue(contactMessage.isRead)
         self.client.post(reverse("deleteMessage", args=[contactMessage.pk]))
         self.assertFalse(ContactMessage.objects.exists())
+
+
+class BlobStorageTests(TestCase):
+    def testImageUrlUsesTheStoreName(self):
+        with patch.dict("os.environ", {"BLOB_READ_WRITE_TOKEN": "vercel_blob_rw_StoreName_secret"}):
+            imageUrl = BlobStorage().url("news/photo.jpg")
+        self.assertEqual(imageUrl, "https://storename.public.blob.vercel-storage.com/news/photo.jpg")
+
+    def testSameFileNameGetsTwoDifferentNames(self):
+        blobStorage = BlobStorage()
+        firstName = blobStorage.get_available_name("news\\photo.jpg")
+        secondName = blobStorage.get_available_name("news\\photo.jpg")
+        self.assertNotEqual(firstName, secondName)
+        self.assertRegex(firstName, r"^news/photo_\w+\.jpg$")

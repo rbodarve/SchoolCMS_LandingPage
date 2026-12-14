@@ -91,6 +91,7 @@ td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-a
 
 .notice { margin: 0 0 20px; padding: 10px 14px; border-left: 4px solid var(--green); background: #eef5f2; }
 .hint { color: var(--grey); }
+.formField .hint { margin: 2px 0 0; font-size: 13px; }
 .messageText { max-width: 65ch; padding: 4px 0 12px; }
 
 .contentForm { max-width: 640px; }

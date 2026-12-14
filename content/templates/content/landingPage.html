@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
   <title>{{ siteSettings.schoolName }}</title>
 </head>
 <body>
+  <p>Demo project. This is not an official University of the Philippines website.</p>
   <h1>{{ siteSettings.heroHeading }}</h1>
   <p>{{ siteSettings.heroText }}</p>
   <h2>Programs</h2>
@@ -16,6 +18,5 @@
   <ul>{% for event in events %}<li>{{ event.eventTitle }}</li>{% endfor %}</ul>
   <h2>Students</h2>
   <ul>{% for testimonial in testimonials %}<li>{{ testimonial }}</li>{% endfor %}</ul>
-  <footer>Demo project. This is not an official University of the Philippines website.</footer>
 </body>
 </html>
