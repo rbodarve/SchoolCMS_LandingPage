@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import AuthenticationForm
@@ -10,13 +12,15 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
-from .attempts import startAttempt
+from .attempts import getClientAddress, startAttempt
 from .forms import StaffForm
 from .models import ContactMessage, Event, News, Program, PublishableContent, SiteSettings, Testimonial
 
 CONTENT_MODELS = {"programs": Program, "news": News, "events": Event, "testimonials": Testimonial}
 
 MAXIMUM_FAILED_LOGINS = 10
+
+logger = logging.getLogger(__name__)
 
 
 class StaffLoginView(LoginView):
@@ -26,6 +30,7 @@ class StaffLoginView(LoginView):
     def post(self, request, *args, **kwargs):
         self.loginAttempt = startAttempt(request, "login", MAXIMUM_FAILED_LOGINS)
         if self.loginAttempt is None:
+            logger.warning("Login blocked: address %s", getClientAddress(request))
             pageContext = self.get_context_data(form=AuthenticationForm(request), isLimited=True)
             return self.render_to_response(pageContext, status=429)
         return super().post(request, *args, **kwargs)
@@ -33,6 +38,11 @@ class StaffLoginView(LoginView):
     def form_valid(self, form):
         self.loginAttempt.delete()
         return super().form_valid(form)
+
+    def form_invalid(self, form):
+        username = form.cleaned_data.get("username")
+        logger.warning("Login failed: username %r, address %s", username, getClientAddress(self.request))
+        return super().form_invalid(form)
 
 
 class ContentMixin(PermissionRequiredMixin):

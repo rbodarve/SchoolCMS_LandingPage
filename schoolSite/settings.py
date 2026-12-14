@@ -20,6 +20,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "content.middleware.contentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -90,6 +91,8 @@ STORAGES = {
 }
 if os.environ.get("BLOB_READ_WRITE_TOKEN"):
     STORAGES["default"]["BACKEND"] = "content.blobStorage.BlobStorage"
+
+SESSION_COOKIE_AGE = 8 * 60 * 60
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

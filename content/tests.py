@@ -162,6 +162,33 @@ class LoginLimitTests(TestCase):
             self.assertEqual(self.logIn("correctPassword1").status_code, 302)
 
 
+class SecurityTests(SeededTestCase):
+    def testFailedLoginsAreLogged(self):
+        with self.assertLogs("content.staffViews", "WARNING") as capturedLogs:
+            self.client.post(reverse("staffLogin"), {"username": "admin\nfake", "password": "wrongPassword"})
+        self.assertEqual(len(capturedLogs.records), 1)
+        logMessage = capturedLogs.records[0].getMessage()
+        self.assertIn("admin\\nfake", logMessage)
+        self.assertIn("127.0.0.1", logMessage)
+        self.assertNotIn("wrongPassword", logMessage)
+
+    def testBlockedLoginsAreLogged(self):
+        with self.assertLogs("content.staffViews", "WARNING") as capturedLogs:
+            for _ in range(MAXIMUM_FAILED_LOGINS + 1):
+                self.client.post(reverse("staffLogin"), {"username": "admin", "password": "wrongPassword"})
+        self.assertIn("blocked", capturedLogs.records[-1].getMessage())
+
+    def testStaffSessionLastsEightHours(self):
+        loginData = {"username": "admin", "password": "upDavaoAdmin1"}
+        response = self.client.post(reverse("staffLogin"), loginData)
+        self.assertEqual(response.cookies["sessionid"]["max-age"], 8 * 60 * 60)
+
+    def testPagesSendContentSecurityPolicy(self):
+        for address in [reverse("landingPage"), reverse("staffLogin"), "/missing/"]:
+            securityPolicy = self.client.get(address).headers.get("Content-Security-Policy", "")
+            self.assertIn("default-src 'self'", securityPolicy)
+
+
 class EmptySiteTests(TestCase):
     def testPageOpensWithoutContent(self):
         self.assertEqual(self.client.get(reverse("landingPage")).status_code, 200)
