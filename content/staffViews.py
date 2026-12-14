@@ -1,6 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.contrib.auth.views import LoginView
 from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -8,10 +10,28 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
+from .attempts import startAttempt
 from .forms import StaffForm
 from .models import ContactMessage, Event, News, Program, PublishableContent, SiteSettings, Testimonial
 
 CONTENT_MODELS = {"programs": Program, "news": News, "events": Event, "testimonials": Testimonial}
+
+MAXIMUM_FAILED_LOGINS = 10
+
+
+class StaffLoginView(LoginView):
+    template_name = "staff/login.html"
+
+    def post(self, request, *args, **kwargs):
+        self.loginAttempt = startAttempt(request, "login", MAXIMUM_FAILED_LOGINS)
+        if self.loginAttempt is None:
+            pageContext = self.get_context_data(form=AuthenticationForm(request), isLimited=True)
+            return self.render_to_response(pageContext, status=429)
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        self.loginAttempt.delete()
+        return super().form_valid(form)
 
 
 class ContentMixin(PermissionRequiredMixin):

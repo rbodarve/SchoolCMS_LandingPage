@@ -1,10 +1,10 @@
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import LogoutView
 from django.urls import path
 
 from . import staffViews
 
 urlpatterns = [
-    path("login/", LoginView.as_view(template_name="staff/login.html"), name="staffLogin"),
+    path("login/", staffViews.StaffLoginView.as_view(), name="staffLogin"),
     path("logout/", LogoutView.as_view(), name="staffLogout"),
     path("", staffViews.staffDashboard, name="staffDashboard"),
     path("settings/", staffViews.editSiteSettings, name="editSiteSettings"),

@@ -3,10 +3,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from .attempts import startAttempt
 from .forms import ContactForm
 from .models import Event, News, Program, SiteSettings, Testimonial
 
 LANDING_NEWS_COUNT = 4
+MAXIMUM_MESSAGES = 5
 
 
 def getVisibleNews():
@@ -16,9 +18,13 @@ def getVisibleNews():
 def landingPage(request):
     contactForm = ContactForm(request.POST or None)
     if contactForm.is_valid():
-        contactForm.save()
-        messages.success(request, "Your message was sent. We will reply by email.", extra_tags="contact")
-        return redirect(f"{reverse('landingPage')}#contact")
+        isSpam = bool(contactForm.cleaned_data["confirmTopic"])
+        if isSpam or startAttempt(request, "contact", MAXIMUM_MESSAGES):
+            if not isSpam:
+                contactForm.save()
+            messages.success(request, "Your message was sent. We will reply by email.", extra_tags="contact")
+            return redirect(f"{reverse('landingPage')}#contact")
+        contactForm.add_error(None, "You sent several messages already. Try again in 15 minutes.")
     startOfToday = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
     return render(
         request,

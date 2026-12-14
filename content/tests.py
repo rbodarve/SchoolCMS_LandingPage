@@ -6,6 +6,7 @@ from io import BytesIO
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.core.files import File
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
@@ -14,7 +15,10 @@ from django.utils import timezone
 from PIL import Image
 
 from content.blobStorage import BlobStorage
-from content.models import ContactMessage, Event, News, Program, SiteSettings, Testimonial
+from content.management.commands.seed import SEED_IMAGE_FOLDER
+from content.models import ContactMessage, Event, News, Program, RequestAttempt, SiteSettings, Testimonial
+from content.staffViews import MAXIMUM_FAILED_LOGINS
+from content.views import MAXIMUM_MESSAGES
 
 temporaryMediaFolder = tempfile.mkdtemp()
 
@@ -118,6 +122,44 @@ class ContactFormTests(TestCase):
         self.assertContains(response, "Your message was not sent")
         self.assertContains(response, "When does enrollment start?")
         self.assertFalse(ContactMessage.objects.exists())
+
+
+    def testHiddenFieldStopsSpam(self):
+        response = self.client.post(reverse("landingPage"), self.formData | {"confirmTopic": "Offer"}, follow=True)
+        self.assertContains(response, "Your message was sent")
+        self.assertFalse(ContactMessage.objects.exists())
+
+    def testRepeatedMessagesAreLimited(self):
+        for _ in range(MAXIMUM_MESSAGES):
+            self.client.post(reverse("landingPage"), self.formData)
+        response = self.client.post(reverse("landingPage"), self.formData)
+        self.assertContains(response, "Try again in 15 minutes")
+        self.assertContains(response, "When does enrollment start?")
+        self.assertEqual(ContactMessage.objects.count(), MAXIMUM_MESSAGES)
+        self.client.post(reverse("landingPage"), self.formData, REMOTE_ADDR="10.0.0.9")
+        self.assertEqual(ContactMessage.objects.count(), MAXIMUM_MESSAGES + 1)
+
+
+class LoginLimitTests(TestCase):
+    def setUp(self):
+        User.objects.create_user("teacher", password="correctPassword1")
+
+    def logIn(self, password):
+        return self.client.post(reverse("staffLogin"), {"username": "teacher", "password": password})
+
+    def testRepeatedFailuresAreBlocked(self):
+        for _ in range(MAXIMUM_FAILED_LOGINS):
+            self.assertEqual(self.logIn("wrong").status_code, 200)
+        response = self.logIn("correctPassword1")
+        self.assertContains(response, "Too many failed attempts", status_code=429)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        RequestAttempt.objects.update(attemptedAt=timezone.now() - timedelta(minutes=16))
+        self.assertEqual(self.logIn("correctPassword1").status_code, 302)
+
+    def testSuccessfulLoginsAreNotCounted(self):
+        for _ in range(MAXIMUM_FAILED_LOGINS + 2):
+            self.assertEqual(self.logIn("correctPassword1").status_code, 302)
 
 
 class EmptySiteTests(TestCase):
@@ -232,6 +274,23 @@ class AdminTests(SeededTestCase):
                     {"newsImage": SimpleUploadedFile(f"photo.{imageFormat.lower()}", imageContent)},
                 )
                 self.assertIn("newsImage", response.context["form"].errors)
+
+    def testImageFilesAreDeletedWithTheirItem(self):
+        newsImage = self.publishedNews.newsImage
+        imageName, storage = newsImage.name, newsImage.storage
+        self.assertTrue(storage.exists(imageName))
+        self.client.post(reverse("deleteContent", args=["news", self.publishedNews.pk]))
+        self.assertFalse(storage.exists(imageName))
+
+    def testReplacedImageIsDeleted(self):
+        program = Program.objects.exclude(programImage="").first()
+        oldName, storage = program.programImage.name, program.programImage.storage
+        program.save()
+        self.assertTrue(storage.exists(oldName))
+        with open(SEED_IMAGE_FOLDER / "mainLibrary.jpg", "rb") as imageFile:
+            program.programImage.save("mainLibrary.jpg", File(imageFile))
+        self.assertFalse(storage.exists(oldName))
+        self.assertTrue(storage.exists(program.programImage.name))
 
     def testSiteSettingsChangeTheLandingPage(self):
         settingsUrl = reverse("editSiteSettings")

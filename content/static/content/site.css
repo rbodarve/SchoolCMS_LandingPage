@@ -163,6 +163,7 @@ time { color: var(--grey); font-size: 15px; }
 .contactPanel form { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; align-content: start; padding: 64px var(--edge); }
 .contactPanel form > :not(.senderFirstName, .senderLastName, button) { grid-column: 1 / -1; }
 .formField label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 15px; }
+.formField.confirmTopic { position: absolute; left: -9999px; }
 .formField input, .formField textarea { width: 100%; padding: 10px 12px; border: 1px solid #8c8c8c; border-radius: 0; background: #fff; color: inherit; font: inherit; }
 .formField textarea { resize: vertical; }
 .contactPanel button { justify-self: start; white-space: nowrap; padding: 12px 28px; border: 0; background: var(--green); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }

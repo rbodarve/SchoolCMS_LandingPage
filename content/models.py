@@ -7,7 +7,32 @@ class PublishedQuerySet(models.QuerySet):
         return self.filter(status=PublishableContent.PUBLISHED)
 
 
-class PublishableContent(models.Model):
+class ImageOwner(models.Model):
+    class Meta:
+        abstract = True
+
+    def getImages(self):
+        imageFields = [field for field in self._meta.fields if isinstance(field, models.ImageField)]
+        return {image.name: image.storage for image in (getattr(self, field.name) for field in imageFields) if image}
+
+    def save(self, *args, **kwargs):
+        savedItem = type(self).objects.filter(pk=self.pk).first()
+        oldImages = savedItem.getImages() if savedItem else {}
+        super().save(*args, **kwargs)
+        currentImages = self.getImages()
+        for imageName, storage in oldImages.items():
+            if imageName not in currentImages:
+                storage.delete(imageName)
+
+    def delete(self, *args, **kwargs):
+        oldImages = self.getImages()
+        deletedCounts = super().delete(*args, **kwargs)
+        for imageName, storage in oldImages.items():
+            storage.delete(imageName)
+        return deletedCounts
+
+
+class PublishableContent(ImageOwner):
     DRAFT = "draft"
     PUBLISHED = "published"
     STATUS_CHOICES = [(DRAFT, "Draft"), (PUBLISHED, "Published")]
@@ -96,7 +121,13 @@ class ContactMessage(models.Model):
         return f"{self.senderFirstName} {self.senderLastName}"
 
 
-class SiteSettings(models.Model):
+class RequestAttempt(models.Model):
+    attemptType = models.CharField(max_length=20)
+    clientAddress = models.CharField(max_length=45)
+    attemptedAt = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class SiteSettings(ImageOwner):
     schoolName = models.CharField(max_length=150)
     schoolTagline = models.CharField(max_length=200)
     heroHeading = models.CharField(max_length=150)

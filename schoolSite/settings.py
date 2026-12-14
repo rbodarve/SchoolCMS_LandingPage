@@ -4,8 +4,8 @@ from urllib.parse import unquote, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-isHosted = "VERCEL" in os.environ
-DEBUG = os.environ.get("DJANGO_DEBUG", "false" if isHosted else "true").lower() == "true"
+IS_HOSTED = "VERCEL" in os.environ
+DEBUG = os.environ.get("DJANGO_DEBUG", "false" if IS_HOSTED else "true").lower() == "true"
 SECRET_KEY = "local-development-only-key" if DEBUG else os.environ["DJANGO_SECRET_KEY"]
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 

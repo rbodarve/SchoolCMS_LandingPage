@@ -99,7 +99,7 @@
   </div>
   <form method="post" action="{% url 'landingPage' %}#contact">
     {% for message in messages %}{% if message.extra_tags == "contact" %}<p class="sentNotice" role="status">{{ message }}</p>{% endif %}{% endfor %}
-    {% if contactForm.errors %}<p class="formError" role="alert">Your message was not sent. Check the marked fields.</p>{% endif %}
+    {% if contactForm.errors %}<p class="formError" role="alert">Your message was not sent. {% for formError in contactForm.non_field_errors %}{{ formError }}{% empty %}Check the marked fields.{% endfor %}</p>{% endif %}
     {% csrf_token %}
     {% for field in contactForm %}
     <div class="formField {{ field.name }}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>

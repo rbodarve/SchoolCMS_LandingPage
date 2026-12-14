@@ -1,9 +1,12 @@
+import logging
 import mimetypes
 import os
 from pathlib import PurePosixPath
 
 from django.core.files.storage import Storage
 from django.utils.deconstruct import deconstructible
+
+logger = logging.getLogger(__name__)
 
 
 @deconstructible
@@ -23,6 +26,14 @@ class BlobStorage(Storage):
         filePath = PurePosixPath(name.replace("\\", "/"))
         uniqueName = self.get_alternative_name(str(filePath.with_suffix("")), filePath.suffix)
         return super().get_available_name(uniqueName, max_length)
+
+    def delete(self, name):
+        from vercel.blob.sync import BlobError, delete_blob
+
+        try:
+            delete_blob(name)
+        except BlobError:
+            logger.exception("Could not delete the image %s", name)
 
     def exists(self, name):
         return False

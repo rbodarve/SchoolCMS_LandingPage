@@ -75,6 +75,9 @@ These passwords work only on a local copy. The live demo uses different ones.
 
 - The landing page shows only published content. News appears from its publish date, and events stay until the end of their day.
 - Uploaded images must be JPG or PNG files of up to 2 MB.
+- Replacing an image or deleting an item also deletes the old image file.
+- The contact form has a hidden field that catches simple bots, and accepts 5 messages per address every 15 minutes.
+- The log in page blocks an address for up to 15 minutes after 10 failed attempts.
 
 ![The CMS dashboard](screenshots/dashboard.jpg)
 
@@ -95,6 +98,7 @@ Staff ---> /staff/ (CMS) ---> database + images ---> / (landing page) ---> Publi
 | `content/staffViews.py` | The CMS. The four content types share one set of list, add, edit and delete views |
 | `content/forms.py` | The CMS forms and the contact form |
 | `content/management/commands/seed.py` | The demo content, roles and accounts |
+| `content/attempts.py` | The limits on log in attempts and contact messages |
 | `content/blobStorage.py` | Image storage for the live demo |
 | `content/tests.py` | The tests |
 | `schoolSite/` | Project settings and URLs |
@@ -109,9 +113,8 @@ python manage.py test
 
 ## Known limits
 
-- The contact form has no spam protection, and the log in page does not limit repeated attempts.
-- Deleting an item does not delete its image file.
 - Staff accounts are created by the `seed` command. The CMS has no screen for managing users.
+- The limits on messages and log in attempts count per network address. They slow down an attack from many addresses, but do not stop it.
 
 ## Credits
 

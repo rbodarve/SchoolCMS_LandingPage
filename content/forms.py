@@ -37,6 +37,12 @@ class StaffForm(forms.ModelForm):
 
 
 class ContactForm(forms.ModelForm):
+    confirmTopic = forms.CharField(
+        required=False,
+        label="Leave this field empty",
+        widget=forms.TextInput(attrs={"autocomplete": "off", "tabindex": "-1"}),
+    )
+
     class Meta:
         model = ContactMessage
         fields = ["senderFirstName", "senderLastName", "senderEmail", "messageText"]
