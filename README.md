@@ -26,6 +26,8 @@ You need Python 3.12 or newer. No database server is needed.
    .venv\Scripts\Activate.ps1
    ```
 
+   If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope Process RemoteSigned` and activate again.
+
    macOS or Linux:
 
    ```
@@ -59,7 +61,7 @@ These passwords work only on a local copy. The live demo uses different ones.
 ## Try it
 
 1. Log in as `editor` and add a news item. It is saved as a draft and does not appear on the landing page.
-2. Log in as `admin`. The draft is listed on the dashboard under "Drafts to review".
+2. Log out, then log in as `admin`. The draft is listed on the dashboard under "Drafts to review".
 3. Open it, set the status to Published and save. It now appears on the landing page.
 4. Send a message with the contact form. It appears in the CMS under Messages.
 
@@ -100,6 +102,7 @@ Staff ---> /staff/ (CMS) ---> database + images ---> / (landing page) ---> Publi
 | `content/management/commands/seed.py` | The demo content, roles and accounts |
 | `content/attempts.py` | The limits on log in attempts and contact messages |
 | `content/blobStorage.py` | Image storage for the live demo |
+| `content/templates/` and `content/static/` | The pages, styles and fonts |
 | `content/tests.py` | The tests |
 | `schoolSite/` | Project settings and URLs |
 
@@ -119,5 +122,5 @@ python manage.py test
 ## Credits
 
 - Visual style inspired by the [UP Mindanao website](https://upmin.edu.ph). Its seal, text and code are not used.
-- Photos from Wikimedia Commons. Authors and licenses are in [content/seedImages/CREDITS.md](content/seedImages/CREDITS.md).
+- Photos from Wikimedia Commons. They show the real UP Mindanao campus and Quezon Boulevard. Authors and licenses are in [content/seedImages/CREDITS.md](content/seedImages/CREDITS.md).
 - Fonts: Marcellus and Mulish, under the SIL Open Font License. The license files are in `content/static/content/fonts`.
