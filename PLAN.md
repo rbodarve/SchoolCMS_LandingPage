@@ -49,7 +49,7 @@ Program, News, Event and Testimonial share one set of list, form and delete view
   Check: `seed` runs twice without duplicates.
 - [x] **3. Staff CMS (2.5 h).** Login, dashboard, shared content screens, settings, message inbox.
   Check: each content type can be added, edited, published and deleted in the browser.
-- [ ] **3b. Vercel.** Log in, link the project, add a hosted database and image storage, deploy.
+- [x] **3b. Vercel.** Log in, link the project, add a hosted database and image storage, deploy.
   Vercel does not keep SQLite data or uploaded files between requests.
   Check: content edited on the live site is still there after a new deployment.
 - [ ] **4. Landing page (2 h).** Hero, about, programs, news, events, testimonials, contact form. News detail page.
