@@ -21,6 +21,7 @@ MAXIMUM_FAILED_LOGINS = 10
 
 class StaffLoginView(LoginView):
     template_name = "staff/login.html"
+    redirect_authenticated_user = True
 
     def post(self, request, *args, **kwargs):
         self.loginAttempt = startAttempt(request, "login", MAXIMUM_FAILED_LOGINS)

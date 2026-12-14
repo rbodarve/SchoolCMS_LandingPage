@@ -15,7 +15,11 @@
   <p class="demoNotice">Demo project. This is not an official University of the Philippines website.</p>
   <div class="topBar">
     <span>{{ siteSettings.schoolTagline }}</span>
+    {% if user.is_authenticated %}
+    <a href="{% url 'staffDashboard' %}">Open the CMS</a>
+    {% else %}
     <a href="{% url 'staffLogin' %}">Staff log in</a>
+    {% endif %}
   </div>
   <header class="siteHeader">
     <a class="schoolMark" href="{% url 'landingPage' %}">

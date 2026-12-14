@@ -183,6 +183,14 @@ class StaffAccessTests(SeededTestCase):
             with self.subTest(staffUrl=staffUrl):
                 self.assertRedirects(self.client.get(staffUrl), f"{reverse('staffLogin')}?next={staffUrl}")
 
+    def testLoggedInStaffSkipTheLoginPage(self):
+        self.assertContains(self.client.get(reverse("landingPage")), "Staff log in")
+        self.client.force_login(self.editorUser)
+        self.assertRedirects(self.client.get(reverse("staffLogin")), reverse("staffDashboard"))
+        response = self.client.get(reverse("landingPage"))
+        self.assertContains(response, "Open the CMS")
+        self.assertNotContains(response, "Staff log in")
+
     def testAccountWithoutRoleIsRefused(self):
         self.client.force_login(User.objects.create_user("visitor"))
         for staffUrl in (reverse("staffDashboard"), reverse("contentList", args=["news"])):
