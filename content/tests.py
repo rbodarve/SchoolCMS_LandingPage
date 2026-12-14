@@ -1,14 +1,17 @@
+import os
 import shutil
 import tempfile
 from datetime import timedelta
+from io import BytesIO
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from content.blobStorage import BlobStorage
 from content.models import ContactMessage, Event, News, Program, SiteSettings, Testimonial
@@ -20,7 +23,7 @@ def tearDownModule():
     shutil.rmtree(temporaryMediaFolder, ignore_errors=True)
 
 
-@override_settings(MEDIA_ROOT=temporaryMediaFolder)
+@override_settings(MEDIA_ROOT=temporaryMediaFolder, DEBUG=True)
 class SeededTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -44,6 +47,20 @@ class SeedTests(SeededTestCase):
         self.assertEqual(countsBefore, [model.objects.count() for model in contentModels])
 
 
+    def testDeletedAccountStaysDeleted(self):
+        self.editorUser.delete()
+        call_command("seed", verbosity=0)
+        self.assertFalse(User.objects.filter(username="editor").exists())
+
+
+class HostedSeedTests(TestCase):
+    def testHostedSiteNeedsItsOwnPasswords(self):
+        with patch.dict("os.environ"), self.assertRaises(CommandError):
+            os.environ.pop("ADMIN_PASSWORD", None)
+            call_command("seed", verbosity=0)
+        self.assertFalse(User.objects.exists())
+
+
 class LandingPageTests(SeededTestCase):
     def testDraftsStayHidden(self):
         response = self.client.get(reverse("landingPage"))
@@ -65,6 +82,20 @@ class LandingPageTests(SeededTestCase):
         pastEvent.startsAt = timezone.now() - timedelta(days=1)
         pastEvent.save()
         self.assertNotContains(self.client.get(reverse("landingPage")), pastEvent.eventTitle)
+
+
+    def testNewsWithFutureDateIsHidden(self):
+        self.publishedNews.publishDate = timezone.localdate() + timedelta(days=1)
+        self.publishedNews.save()
+        self.assertNotContains(self.client.get(reverse("landingPage")), self.publishedNews.newsTitle)
+        response = self.client.get(reverse("newsDetail", args=[self.publishedNews.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def testEventStaysVisibleOnItsDay(self):
+        todayEvent = Event.objects.published().first()
+        todayEvent.startsAt = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+        todayEvent.save()
+        self.assertContains(self.client.get(reverse("landingPage")), todayEvent.eventTitle)
 
 
 class ContactFormTests(TestCase):
@@ -189,6 +220,18 @@ class AdminTests(SeededTestCase):
         )
         self.assertIn("newsImage", response.context["form"].errors)
         self.assertFalse(News.objects.filter(newsTitle="Bad upload").exists())
+
+    def testOtherImageTypesAndLargeImagesAreRejected(self):
+        for imageFormat, extraBytes in (("GIF", 0), ("PNG", 3 * 1024 * 1024)):
+            imageFile = BytesIO()
+            Image.new("RGB", (4, 4)).save(imageFile, imageFormat)
+            imageContent = imageFile.getvalue() + b"0" * extraBytes
+            with self.subTest(imageFormat=imageFormat):
+                response = self.client.post(
+                    reverse("addContent", args=["news"]),
+                    {"newsImage": SimpleUploadedFile(f"photo.{imageFormat.lower()}", imageContent)},
+                )
+                self.assertIn("newsImage", response.context["form"].errors)
 
     def testSiteSettingsChangeTheLandingPage(self):
         settingsUrl = reverse("editSiteSettings")

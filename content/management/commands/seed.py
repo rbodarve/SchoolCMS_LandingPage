@@ -2,9 +2,10 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth.models import Group, Permission, User
 from django.core.files import File
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -83,9 +84,11 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        if SiteSettings.objects.exists():
+            self.stdout.write("The site already has content. Nothing was changed.")
+            return
         self.createStaffAccounts()
-        if not SiteSettings.objects.exists():
-            self.createContent()
+        self.createContent()
         self.stdout.write(self.style.SUCCESS("Demo data is ready."))
 
     def createStaffAccounts(self):
@@ -100,8 +103,8 @@ class Command(BaseCommand):
         editorGroup.permissions.set(contentPermissions.filter(codename__in=editorCodenames))
 
         demoAccounts = [
-            ("admin", os.environ.get("ADMIN_PASSWORD", "upDavaoAdmin1"), adminGroup),
-            ("editor", os.environ.get("EDITOR_PASSWORD", "upDavaoEditor1"), editorGroup),
+            ("admin", self.getPassword("ADMIN_PASSWORD", "upDavaoAdmin1"), adminGroup),
+            ("editor", self.getPassword("EDITOR_PASSWORD", "upDavaoEditor1"), editorGroup),
         ]
         for username, password, group in demoAccounts:
             user, isNewUser = User.objects.get_or_create(username=username)
@@ -109,6 +112,12 @@ class Command(BaseCommand):
                 user.set_password(password)
                 user.save()
             user.groups.add(group)
+
+    def getPassword(self, variableName, localPassword):
+        password = os.environ.get(variableName) or (localPassword if settings.DEBUG else None)
+        if not password:
+            raise CommandError(f"Set {variableName} before you seed a hosted site.")
+        return password
 
     def createContent(self):
         siteSettings = SiteSettings.objects.create(**SITE_SETTINGS)

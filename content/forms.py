@@ -2,10 +2,12 @@ import re
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 
 from .models import ContactMessage
 
-MAX_IMAGE_MEGABYTES = 4
+MAX_IMAGE_MEGABYTES = 2
+IMAGE_EXTENSIONS = ["jpg", "jpeg", "png"]
 
 
 def makeLabel(fieldName):
@@ -26,7 +28,8 @@ class StaffForm(forms.ModelForm):
             field.label = makeLabel(fieldName)
             if isinstance(field, forms.ImageField):
                 field.help_text = f"JPG or PNG, up to {MAX_IMAGE_MEGABYTES} MB."
-                field.validators.append(validateImageSize)
+                field.validators += [validateImageSize, FileExtensionValidator(IMAGE_EXTENSIONS)]
+                field.widget.attrs["accept"] = ".jpg,.jpeg,.png"
             elif isinstance(field, forms.DateTimeField):
                 field.widget = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
             elif isinstance(field, forms.DateField):
