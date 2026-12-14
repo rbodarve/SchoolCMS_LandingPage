@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ siteSettings.schoolName }}</title>
+</head>
+<body>
+  <h1>{{ siteSettings.heroHeading }}</h1>
+  <p>{{ siteSettings.heroText }}</p>
+  <h2>Programs</h2>
+  <ul>{% for program in programs %}<li>{{ program.programName }}</li>{% endfor %}</ul>
+  <h2>News</h2>
+  <ul>{% for newsItem in newsItems %}<li>{{ newsItem.newsTitle }}</li>{% endfor %}</ul>
+  <h2>Events</h2>
+  <ul>{% for event in events %}<li>{{ event.eventTitle }}</li>{% endfor %}</ul>
+  <h2>Students</h2>
+  <ul>{% for testimonial in testimonials %}<li>{{ testimonial }}</li>{% endfor %}</ul>
+</body>
+</html>
