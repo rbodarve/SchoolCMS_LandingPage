@@ -1,37 +1,162 @@
+import shutil
+import tempfile
+
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from content.models import Event, News, Program, SiteSettings, Testimonial
+from content.models import ContactMessage, Event, News, Program, SiteSettings, Testimonial
+
+temporaryMediaFolder = tempfile.mkdtemp()
 
 
-class SeedTests(TestCase):
-    def setUp(self):
+def tearDownModule():
+    shutil.rmtree(temporaryMediaFolder, ignore_errors=True)
+
+
+@override_settings(MEDIA_ROOT=temporaryMediaFolder)
+class SeededTestCase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
         call_command("seed", verbosity=0)
+        cls.adminUser = User.objects.get(username="admin")
+        cls.editorUser = User.objects.get(username="editor")
+        cls.draftNews = News.objects.filter(status="draft").first()
+        cls.publishedNews = News.objects.published().first()
 
+
+class SeedTests(SeededTestCase):
     def testSeedTwiceAddsNoDuplicates(self):
-        contentModels = [Program, News, Event, Testimonial, SiteSettings, User]
+        contentModels = [Program, News, Event, Testimonial, SiteSettings, ContactMessage, User]
         countsBefore = [model.objects.count() for model in contentModels]
         call_command("seed", verbosity=0)
         self.assertEqual(countsBefore, [model.objects.count() for model in contentModels])
 
-    def testOnlyAdminCanPublishAndDelete(self):
-        adminUser = User.objects.get(username="admin")
-        editorUser = User.objects.get(username="editor")
-        for permission in ("content.publish_content", "content.delete_news", "content.change_sitesettings"):
-            self.assertTrue(adminUser.has_perm(permission))
-            self.assertFalse(editorUser.has_perm(permission))
-        self.assertTrue(editorUser.has_perm("content.change_news"))
 
-
-class LandingPageTests(TestCase):
+class LandingPageTests(SeededTestCase):
     def testDraftsStayHidden(self):
-        call_command("seed", verbosity=0)
         response = self.client.get(reverse("landingPage"))
-        self.assertContains(response, "Student film night")
-        for draftTitle in ("Certificate in Food Processing", "Library hours change", "Faculty planning meeting"):
-            self.assertNotContains(response, draftTitle)
+        self.assertContains(response, self.publishedNews.newsTitle)
+        for contentModel in (Program, News, Event):
+            for draft in contentModel.objects.filter(status="draft"):
+                self.assertNotContains(response, str(draft))
 
+
+class EmptySiteTests(TestCase):
     def testPageOpensWithoutContent(self):
         self.assertEqual(self.client.get(reverse("landingPage")).status_code, 200)
+
+
+class StaffAccessTests(SeededTestCase):
+    def testVisitorsAreSentToLogin(self):
+        staffUrls = [
+            reverse("staffDashboard"),
+            reverse("editSiteSettings"),
+            reverse("messageList"),
+            reverse("messageDetail", args=[1]),
+            reverse("contentList", args=["news"]),
+            reverse("addContent", args=["news"]),
+            reverse("editContent", args=["news", self.draftNews.pk]),
+            reverse("deleteContent", args=["news", self.draftNews.pk]),
+        ]
+        for staffUrl in staffUrls:
+            with self.subTest(staffUrl=staffUrl):
+                self.assertRedirects(self.client.get(staffUrl), f"{reverse('staffLogin')}?next={staffUrl}")
+
+    def testAccountWithoutRoleIsRefused(self):
+        self.client.force_login(User.objects.create_user("visitor"))
+        for staffUrl in (reverse("staffDashboard"), reverse("contentList", args=["news"])):
+            self.assertEqual(self.client.get(staffUrl).status_code, 403)
+
+    def testUnknownContentTypeIsNotFound(self):
+        self.client.force_login(self.adminUser)
+        self.assertEqual(self.client.get(reverse("contentList", args=["users"])).status_code, 404)
+
+
+class EditorTests(SeededTestCase):
+    def setUp(self):
+        self.client.force_login(self.editorUser)
+
+    def testSentStatusIsIgnored(self):
+        self.client.post(
+            reverse("addContent", args=["news"]),
+            {"newsTitle": "Editor story", "newsBody": "Text", "publishDate": "2026-12-14", "status": "published"},
+        )
+        self.assertEqual(News.objects.get(newsTitle="Editor story").status, "draft")
+
+    def testEditorCannotChangePublishedItem(self):
+        response = self.client.get(reverse("editContent", args=["news", self.publishedNews.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def testEditorCannotDeleteOrOpenAdminPages(self):
+        response = self.client.post(reverse("deleteContent", args=["news", self.draftNews.pk]))
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(News.objects.filter(pk=self.draftNews.pk).exists())
+        for urlName in ("messageList", "editSiteSettings"):
+            self.assertEqual(self.client.get(reverse(urlName)).status_code, 403)
+
+
+class AdminTests(SeededTestCase):
+    def setUp(self):
+        self.client.force_login(self.adminUser)
+
+    def testEachTypeCanBeAddedEditedPublishedAndDeleted(self):
+        contentForms = {
+            "programs": (
+                Program,
+                {"programName": "BS Test", "programLevel": "graduate", "programSummary": "Text", "displayOrder": 9},
+            ),
+            "news": (News, {"newsTitle": "Test story", "newsBody": "Text", "publishDate": "2026-12-14"}),
+            "events": (Event, {"eventTitle": "Test event", "eventLocation": "Atrium", "startsAt": "2099-01-20T09:30"}),
+            "testimonials": (
+                Testimonial,
+                {"studentFirstName": "Ana", "studentLastName": "Reyes", "studentCourse": "BS Test", "quoteText": "Text"},
+            ),
+        }
+        landingUrl = reverse("landingPage")
+        for contentSlug, (contentModel, formData) in contentForms.items():
+            with self.subTest(contentSlug=contentSlug):
+                self.client.post(reverse("addContent", args=[contentSlug]), formData | {"status": "draft"})
+                contentItem = contentModel.objects.latest("pk")
+                itemName = str(contentItem)
+                self.assertNotContains(self.client.get(landingUrl), itemName)
+
+                editUrl = reverse("editContent", args=[contentSlug, contentItem.pk])
+                self.assertEqual(self.client.get(editUrl).status_code, 200)
+                self.client.post(editUrl, formData | {"status": "published"})
+                self.assertContains(self.client.get(landingUrl), itemName)
+
+                self.client.post(reverse("deleteContent", args=[contentSlug, contentItem.pk]))
+                self.assertNotContains(self.client.get(landingUrl), itemName)
+
+    def testFileThatIsNotAnImageIsRejected(self):
+        response = self.client.post(
+            reverse("addContent", args=["news"]),
+            {
+                "newsTitle": "Bad upload",
+                "newsBody": "Text",
+                "publishDate": "2026-12-14",
+                "status": "draft",
+                "newsImage": SimpleUploadedFile("photo.jpg", b"not an image", "image/jpeg"),
+            },
+        )
+        self.assertIn("newsImage", response.context["form"].errors)
+        self.assertFalse(News.objects.filter(newsTitle="Bad upload").exists())
+
+    def testSiteSettingsChangeTheLandingPage(self):
+        settingsUrl = reverse("editSiteSettings")
+        siteSettingsForm = self.client.get(settingsUrl).context["form"]
+        formData = {name: value for name, value in siteSettingsForm.initial.items() if not name.endswith("Image")}
+        self.client.post(settingsUrl, formData | {"heroHeading": "A new heading"})
+        self.assertContains(self.client.get(reverse("landingPage")), "A new heading")
+        self.assertTrue(SiteSettings.objects.get().heroImage)
+
+    def testOpeningAMessageMarksItRead(self):
+        contactMessage = ContactMessage.objects.get()
+        self.client.get(reverse("messageDetail", args=[contactMessage.pk]))
+        contactMessage.refresh_from_db()
+        self.assertTrue(contactMessage.isRead)
+        self.client.post(reverse("deleteMessage", args=[contactMessage.pk]))
+        self.assertFalse(ContactMessage.objects.exists())

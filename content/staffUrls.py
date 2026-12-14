@@ -1,0 +1,18 @@
+from django.contrib.auth.views import LoginView, LogoutView
+from django.urls import path
+
+from . import staffViews
+
+urlpatterns = [
+    path("login/", LoginView.as_view(template_name="staff/login.html"), name="staffLogin"),
+    path("logout/", LogoutView.as_view(), name="staffLogout"),
+    path("", staffViews.staffDashboard, name="staffDashboard"),
+    path("settings/", staffViews.editSiteSettings, name="editSiteSettings"),
+    path("messages/", staffViews.messageList, name="messageList"),
+    path("messages/<int:messageId>/", staffViews.messageDetail, name="messageDetail"),
+    path("messages/<int:messageId>/delete/", staffViews.deleteMessage, name="deleteMessage"),
+    path("<slug:contentSlug>/", staffViews.ContentListView.as_view(), name="contentList"),
+    path("<slug:contentSlug>/add/", staffViews.ContentCreateView.as_view(), name="addContent"),
+    path("<slug:contentSlug>/<int:pk>/edit/", staffViews.ContentUpdateView.as_view(), name="editContent"),
+    path("<slug:contentSlug>/<int:pk>/delete/", staffViews.ContentDeleteView.as_view(), name="deleteContent"),
+]

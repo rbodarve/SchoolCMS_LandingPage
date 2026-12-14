@@ -1,0 +1,44 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Staff{% endblock %} | UP Davao CMS</title>
+  <link rel="stylesheet" href="{% static 'content/staff.css' %}">
+</head>
+<body>
+  <header class="topBar">
+    <a class="siteName" href="{% url 'staffDashboard' %}">UP Davao <span>CMS</span></a>
+    {% if user.is_authenticated %}
+    <div class="account">
+      <a href="{% url 'landingPage' %}">View site</a>
+      <span>{{ user.username }}</span>
+      <form method="post" action="{% url 'staffLogout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
+    </div>
+    {% endif %}
+  </header>
+  <div class="workspace">
+    {% if user.is_authenticated %}
+    <nav class="sideMenu" aria-label="Staff">
+      {% url 'staffDashboard' as dashboardUrl %}
+      <a href="{{ dashboardUrl }}" {% if request.path == dashboardUrl %}aria-current="page"{% endif %}>Dashboard</a>
+      <a href="{% url 'contentList' 'programs' %}" {% if contentSlug == 'programs' %}aria-current="page"{% endif %}>Programs</a>
+      <a href="{% url 'contentList' 'news' %}" {% if contentSlug == 'news' %}aria-current="page"{% endif %}>News</a>
+      <a href="{% url 'contentList' 'events' %}" {% if contentSlug == 'events' %}aria-current="page"{% endif %}>Events</a>
+      <a href="{% url 'contentList' 'testimonials' %}" {% if contentSlug == 'testimonials' %}aria-current="page"{% endif %}>Testimonials</a>
+      {% if perms.content.view_contactmessage %}
+      <a href="{% url 'messageList' %}" {% if 'messages' in request.path %}aria-current="page"{% endif %}>Messages</a>
+      {% endif %}
+      {% if perms.content.change_sitesettings %}
+      <a href="{% url 'editSiteSettings' %}" {% if 'settings' in request.path %}aria-current="page"{% endif %}>Site settings</a>
+      {% endif %}
+    </nav>
+    {% endif %}
+    <main>
+      {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+      {% block main %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

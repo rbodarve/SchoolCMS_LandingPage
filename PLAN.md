@@ -5,7 +5,7 @@ A reviewer can run the project from the README with Python only.
 
 **Deadline.** Wednesday 2026-12-16, about 16:15. Target: submit on Tuesday evening.
 
-**School.** Talahib College, a made-up college in Pampanga (working name; check that no real school uses it).
+**School.** UP Davao, a made-up city campus on Quezon Boulevard, Davao City. The site states that it is a demo and not an official UP website.
 
 ## Stack
 
@@ -47,8 +47,11 @@ Program, News, Event and Testimonial share one set of list, form and delete view
   Check: `manage.py check` passes and the start page opens.
 - [x] **2. Models and demo data (1 h).** Models, migrations, `seed` command with both roles and sample content.
   Check: `seed` runs twice without duplicates.
-- [ ] **3. Staff CMS (2.5 h).** Login, dashboard, shared content screens, settings, message inbox.
+- [x] **3. Staff CMS (2.5 h).** Login, dashboard, shared content screens, settings, message inbox.
   Check: each content type can be added, edited, published and deleted in the browser.
+- [ ] **3b. Vercel.** Log in, link the project, add a hosted database and image storage, deploy.
+  Vercel does not keep SQLite data or uploaded files between requests.
+  Check: content edited on the live site is still there after a new deployment.
 - [ ] **4. Landing page (2 h).** Hero, about, programs, news, events, testimonials, contact form. News detail page.
   Check: correct at 375 px and 1280 px; a message sent from the form appears in the inbox.
 - [ ] **5. Tests (45 min).** Drafts stay hidden; visitors cannot open the CMS; an Editor cannot publish or delete;
@@ -60,11 +63,11 @@ Program, News, Event and Testimonial share one set of list, form and delete view
 - [ ] **8. Submit.** Push, give BeyondAI access to the repository, send the link.
   Check: the link opens for someone other than the owner.
 
-Build time is about 7.5 hours, plus the walkthrough.
+Build time is about 7.5 hours, plus Vercel and the walkthrough.
 
 **If time runs short, cut in this order:** testimonials, news detail page, the Editor role.
 
-**Not included:** student accounts, enrolment, payments, page builder, rich text editor, deployment.
+**Not included:** student accounts, enrolment, payments, page builder, rich text editor.
 
 ## Design
 
@@ -73,9 +76,9 @@ Build time is about 7.5 hours, plus the walkthrough.
 - Type: humanist serif headings (Optima, Palatino), sans-serif body text.
 - Layout: maroon top bar, centered introduction, alternating half-photo and half-text panels with a diamond emblem, then a dated news list.
 - Avoid: gradients, emoji icons, rows of identical rounded cards, and slogans that could fit any school.
-- Text: specific and local, such as real-sounding course names, dates and places. No invented rankings or awards.
+- Text: specific and local. No invented rankings or awards.
 - CMS: plain and dense, with the same labels that staff see on the landing page.
-- Photos: our own, or free-licensed with a credit in the README.
+- Photos: Wikimedia Commons, credited in `content/seedImages/CREDITS.md`.
 
 ## Code style
 

@@ -1,0 +1,9 @@
+{% extends "staff/base.html" %}
+{% block title %}Site settings{% endblock %}
+{% block main %}
+<h1>Site settings</h1>
+<form class="contentForm" method="post" enctype="multipart/form-data">
+  {% include "staff/formFields.html" %}
+  <div class="formActions"><button class="mainButton" type="submit">Save</button></div>
+</form>
+{% endblock %}

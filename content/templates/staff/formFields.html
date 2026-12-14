@@ -1,0 +1,10 @@
+{% csrf_token %}
+{% if form.errors %}<p class="formError" role="alert">Nothing was saved. Check the marked fields.</p>{% endif %}
+{{ form.non_field_errors }}
+{% for field in form %}
+<div class="formField{% if field.errors %} hasError{% endif %}">
+  {{ field.label_tag }}
+  {{ field }}
+  {{ field.errors }}
+</div>
+{% endfor %}

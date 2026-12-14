@@ -1,0 +1,21 @@
+{% extends "staff/base.html" %}
+{% block title %}Messages{% endblock %}
+{% block main %}
+<h1>Messages</h1>
+{% if contactMessages %}
+<table>
+  <thead><tr><th>From</th><th>Message</th><th>Received</th></tr></thead>
+  <tbody>
+    {% for contactMessage in contactMessages %}
+    <tr{% if not contactMessage.isRead %} class="unread"{% endif %}>
+      <td><a href="{% url 'messageDetail' contactMessage.pk %}">{{ contactMessage }}</a></td>
+      <td>{{ contactMessage.messageText|truncatechars:70 }}</td>
+      <td>{{ contactMessage.receivedAt|date:"M j, g:i A" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No messages yet. Messages from the contact form appear here.</p>
+{% endif %}
+{% endblock %}

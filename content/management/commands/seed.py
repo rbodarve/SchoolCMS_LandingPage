@@ -1,6 +1,8 @@
 from datetime import timedelta
+from pathlib import Path
 
 from django.contrib.auth.models import Group, Permission, User
+from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -9,59 +11,69 @@ from content.models import ContactMessage, Event, News, Program, SiteSettings, T
 
 CONTENT_MODELS = ["program", "news", "event", "testimonial"]
 
+SEED_IMAGE_FOLDER = Path(__file__).resolve().parents[2] / "seedImages"
+
 SITE_SETTINGS = {
-    "schoolName": "Talahib College",
-    "schoolTagline": "A public college in the Pampanga lowlands",
-    "heroHeading": "Learn close to the ground",
-    "heroText": "Talahib College teaches farming, engineering and the arts to students from Pampanga and nearby provinces.",
-    "aboutHeading": "Built on ground that had to start over",
-    "aboutText": "The college opened in 1996 with two classrooms and eighty students, on land still grey with lahar. "
-    "It is named after the tall grass that grew back first.\n\n"
-    "Most classes still include work outside the room: in the demonstration farm, the materials laboratory, "
-    "or the towns along the Pasig-Potrero River.",
-    "addressComplete": "Talahib Road, Barangay San Roque, Pampanga",
-    "zipCode": "2000",
-    "phoneNumber": "(045) 555 0142",
-    "schoolEmail": "info@talahib.example",
+    "schoolName": "UP Davao",
+    "schoolTagline": "The city campus on Quezon Boulevard",
+    "heroHeading": "A university in the middle of the city",
+    "heroText": "UP Davao teaches design, computing and the arts in Poblacion, a short walk from the people and places "
+    "our students learn from.",
+    "aboutHeading": "Davao is our classroom",
+    "aboutText": "UP Davao stands in front of Felcris Centrale on Quezon Boulevard. Jeepneys from most parts of the city "
+    "stop within a few minutes of the gate.\n\n"
+    "That location shapes how we teach. Architecture classes measure real streets, computing teams build tools for "
+    "local offices, and student films are shown to the neighborhoods that appear in them.",
+    "addressComplete": "Quezon Boulevard, in front of Felcris Centrale, Poblacion District, Davao City, Davao del Sur",
+    "zipCode": "8000",
+    "phoneNumber": "(082) 555 0142",
+    "schoolEmail": "info@updavao.example",
 }
 
 PROGRAMS = [
-    ("BS Agriculture", "undergraduate", "Crop science and soil recovery, with two semesters on the college farm.", "published"),
-    ("BS Civil Engineering", "undergraduate", "Structures, water and roads, with a focus on flood-prone towns.", "published"),
-    ("BS Computer Science", "undergraduate", "Programming, data and systems, ending in a year-long team project.", "published"),
-    ("BA Communication Arts", "undergraduate", "Writing, film and radio in English, Filipino and Kapampangan.", "published"),
-    ("MS Soil Science", "graduate", "Two years of laboratory and field research on volcanic soils.", "published"),
-    ("Certificate in Food Processing", "certificate", "A six-month evening course for small food producers.", "draft"),
+    ("BS Architecture", "undergraduate", "published", "atrium.jpg",
+     "Five years of design studio, with site work in Poblacion and the coastal barangays."),
+    ("BS Computer Science", "undergraduate", "published", "",
+     "Programming, data and systems, ending in a year-long project for a local office."),
+    ("BA Communication and Media Arts", "undergraduate", "published", "lectureSeminar.jpg",
+     "Writing, film and radio in English, Filipino and Bisaya."),
+    ("BS Food Technology", "undergraduate", "published", "",
+     "Food chemistry, safety and product development, using cacao, durian and other local crops."),
+    ("Master in Urban Studies", "graduate", "published", "quezonBoulevard.jpg",
+     "Evening classes on transport, housing and flood planning for people who work in the city."),
+    ("Certificate in Digital Archiving", "certificate", "draft", "",
+     "A six-month course for librarians, museum staff and records officers."),
 ]
 
 NEWS = [
-    ("Applications for next school year are open", 2, "published",
+    ("Applications for next school year are open", 2, "published", "adminBuilding.jpg",
      "The Registrar now accepts applications for all undergraduate programs. Applicants need a Grade 12 report card, "
-     "a birth certificate and two ID photos.\n\nBring the documents to the Registrar's Office, Monday to Friday, 8 AM to 4 PM."),
-    ("Engineering students map drainage in three barangays", 9, "published",
-     "Third-year civil engineering students spent four weekends measuring canals and culverts. "
-     "They gave the finished maps to the barangay councils, which will use them to plan repairs before the rainy season."),
-    ("College farm harvests its first lahar-grown peanuts", 18, "published",
-     "The half-hectare plot was bare sand two years ago. Agriculture students added rice-hull compost each season "
-     "and recorded how the soil changed. The harvest will be used as seed for a larger plot."),
-    ("Library hours change in January", 0, "draft",
-     "The library plans to stay open until 8 PM on weekdays. The schedule is not final."),
+     "a birth certificate and two ID photos.\n\nBring the documents to the Registrar's Office, Monday to Friday, "
+     "8 AM to 4 PM."),
+    ("Architecture students measure the sidewalks of Quezon Boulevard", 9, "published", "quezonBoulevard.jpg",
+     "Third-year students spent four Saturdays recording sidewalk widths, ramps and obstructions near the campus.\n\n"
+     "The finished drawings are on display in the atrium until the end of the month."),
+    ("The library now opens to Poblacion residents on Saturdays", 18, "published", "mainLibrary.jpg",
+     "Residents can read in the main library every Saturday from 9 AM to 3 PM. Bring one valid ID.\n\n"
+     "Borrowing is still limited to students and staff."),
+    ("Computer laboratory hours change in January", 0, "draft", "",
+     "The laboratory plans to stay open until 8 PM on weekdays. The schedule is not final."),
 ]
 
 EVENTS = [
-    ("Campus visit for Grade 12 students", "Main Gate", 12, 9, "published"),
-    ("Student film night", "Amphitheater", 20, 18, "published"),
-    ("Farm open day", "Demonstration Farm", 33, 7, "published"),
+    ("Campus visit for Grade 12 students", "Main Gate, Quezon Boulevard", 12, 9, "published"),
+    ("Student film night", "Atrium", 20, 18, "published"),
+    ("Architecture studio open house", "Design Building, second floor", 33, 10, "published"),
     ("Faculty planning meeting", "Conference Room", 40, 13, "draft"),
 ]
 
 TESTIMONIALS = [
-    ("Mika", "Lacsina", "BS Agriculture, third year",
-     "My first assignment was to dig a hole and describe every layer. I still use that notebook.", "published"),
-    ("Paolo", "Dizon", "BS Civil Engineering, fourth year",
-     "We surveyed the canal behind my own house. My neighbors asked me what the numbers meant.", "published"),
-    ("Trisha", "Manalang", "BA Communication Arts, second year",
-     "I had never written a script in Kapampangan before. Now I do not want to stop.", "published"),
+    ("Mika", "Dalisay", "BS Architecture, third year",
+     "My first assignment was to draw the jeepney stop I use every day. I had never really looked at it.", "published"),
+    ("Paolo", "Sarmiento", "BS Computer Science, fourth year",
+     "Our project replaced a barangay logbook. They still call us when they want a new feature.", "published"),
+    ("Trisha", "Alcantara", "BA Communication and Media Arts, second year",
+     "I wrote my first script in Bisaya here. My grandmother understood every line.", "published"),
 ]
 
 
@@ -85,7 +97,7 @@ class Command(BaseCommand):
         editorGroup, _ = Group.objects.get_or_create(name="Editor")
         editorGroup.permissions.set(contentPermissions.filter(codename__in=editorCodenames))
 
-        demoAccounts = [("admin", "talahibAdmin1", adminGroup), ("editor", "talahibEditor1", editorGroup)]
+        demoAccounts = [("admin", "upDavaoAdmin1", adminGroup), ("editor", "upDavaoEditor1", editorGroup)]
         for username, password, group in demoAccounts:
             user, isNewUser = User.objects.get_or_create(username=username)
             if isNewUser:
@@ -94,10 +106,15 @@ class Command(BaseCommand):
             user.groups.add(group)
 
     def createContent(self):
-        SiteSettings.objects.get_or_create(pk=1, defaults=SITE_SETTINGS)
+        siteSettings, isNewSettings = SiteSettings.objects.get_or_create(pk=1, defaults=SITE_SETTINGS)
+        if isNewSettings:
+            self.attachImage(siteSettings.heroImage, "adminBuilding.jpg")
+            self.attachImage(siteSettings.aboutImage, "pathwalk.jpg")
 
-        for displayOrder, (programName, programLevel, programSummary, status) in enumerate(PROGRAMS, start=1):
-            Program.objects.get_or_create(
+        for displayOrder, (programName, programLevel, status, imageName, programSummary) in enumerate(
+            PROGRAMS, start=1
+        ):
+            program, isNewProgram = Program.objects.get_or_create(
                 programName=programName,
                 defaults={
                     "programLevel": programLevel,
@@ -106,9 +123,11 @@ class Command(BaseCommand):
                     "status": status,
                 },
             )
+            if isNewProgram and imageName:
+                self.attachImage(program.programImage, imageName)
 
-        for newsTitle, daysAgo, status, newsBody in NEWS:
-            News.objects.get_or_create(
+        for newsTitle, daysAgo, status, imageName, newsBody in NEWS:
+            newsItem, isNewNews = News.objects.get_or_create(
                 newsTitle=newsTitle,
                 defaults={
                     "newsBody": newsBody,
@@ -116,6 +135,8 @@ class Command(BaseCommand):
                     "status": status,
                 },
             )
+            if isNewNews and imageName:
+                self.attachImage(newsItem.newsImage, imageName)
 
         for eventTitle, eventLocation, daysAhead, startHour, status in EVENTS:
             startsAt = timezone.localtime() + timedelta(days=daysAhead)
@@ -140,6 +161,10 @@ class Command(BaseCommand):
             defaults={
                 "senderFirstName": "Liza",
                 "senderLastName": "Guinto",
-                "messageText": "Is there a dormitory for first-year students who live outside Pampanga?",
+                "messageText": "Is there a dormitory for first-year students who live outside Davao City?",
             },
         )
+
+    def attachImage(self, imageField, imageName):
+        with open(SEED_IMAGE_FOLDER / imageName, "rb") as imageFile:
+            imageField.save(imageName, File(imageFile))

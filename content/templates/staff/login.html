@@ -1,0 +1,14 @@
+{% extends "staff/base.html" %}
+{% block title %}Log in{% endblock %}
+{% block main %}
+<form class="loginForm" method="post">
+  <h1>Staff log in</h1>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}
+  <div class="formField">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+  {% endfor %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="mainButton" type="submit">Log in</button>
+</form>
+{% endblock %}

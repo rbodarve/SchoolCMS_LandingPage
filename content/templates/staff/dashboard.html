@@ -1,0 +1,38 @@
+{% extends "staff/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block main %}
+<h1>Dashboard</h1>
+<table>
+  <thead><tr><th>Content</th><th>Published</th><th>Drafts</th><th></th></tr></thead>
+  <tbody>
+    {% for contentCount in contentCounts %}
+    <tr>
+      <td><a href="{% url 'contentList' contentCount.contentSlug %}">{{ contentCount.contentNamePlural|capfirst }}</a></td>
+      <td>{{ contentCount.publishedCount }}</td>
+      <td>{{ contentCount.draftCount }}</td>
+      <td class="rowActions"><a href="{% url 'addContent' contentCount.contentSlug %}">Add</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if perms.content.view_contactmessage %}
+<p><a href="{% url 'messageList' %}">{{ unreadCount }} unread message{{ unreadCount|pluralize }}</a></p>
+{% endif %}
+<h2>{% if perms.content.publish_content %}Drafts to review{% else %}Drafts{% endif %}</h2>
+{% if draftItems %}
+<table>
+  <thead><tr><th>Title</th><th>Type</th><th>Last change</th></tr></thead>
+  <tbody>
+    {% for draft in draftItems %}
+    <tr>
+      <td><a href="{% url 'editContent' draft.contentSlug draft.contentItem.pk %}">{{ draft.contentItem }}</a></td>
+      <td>{{ draft.contentName|capfirst }}</td>
+      <td>{{ draft.contentItem.updatedAt|date:"M j, g:i A" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>There are no drafts.</p>
+{% endif %}
+{% endblock %}

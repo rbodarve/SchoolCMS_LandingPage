@@ -1,0 +1,14 @@
+{% extends "staff/base.html" %}
+{% block title %}Message from {{ contactMessage }}{% endblock %}
+{% block main %}
+<h1>Message from {{ contactMessage }}</h1>
+<p class="hint">{{ contactMessage.receivedAt|date:"F j, Y, g:i A" }} · <a href="mailto:{{ contactMessage.senderEmail }}">{{ contactMessage.senderEmail }}</a></p>
+<div class="messageText">{{ contactMessage.messageText|linebreaks }}</div>
+<form method="post" action="{% url 'deleteMessage' contactMessage.pk %}">
+  {% csrf_token %}
+  <div class="formActions">
+    <a href="{% url 'messageList' %}">Back to messages</a>
+    <button class="plainButton" type="submit">Delete</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "staff/base.html" %}
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} {{ contentName }}{% endblock %}
+{% block main %}
+<h1>{% if object %}Edit{% else %}Add{% endif %} {{ contentName }}</h1>
+<form class="contentForm" method="post" enctype="multipart/form-data">
+  {% include "staff/formFields.html" %}
+  {% if not canPublish %}<p class="hint">This is saved as a draft. An Admin publishes it.</p>{% endif %}
+  <div class="formActions">
+    <button class="mainButton" type="submit">Save</button>
+    <a href="{% url 'contentList' contentSlug %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

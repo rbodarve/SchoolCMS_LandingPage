@@ -1,0 +1,40 @@
+{% extends "staff/base.html" %}
+{% block title %}{{ contentNamePlural|capfirst }}{% endblock %}
+{% block main %}
+<div class="pageHeading">
+  <h1>{{ contentNamePlural|capfirst }}</h1>
+  <a class="mainButton" href="{% url 'addContent' contentSlug %}">Add {{ contentName }}</a>
+</div>
+{% if object_list %}
+<table>
+  <thead><tr><th>Title</th><th>Status</th><th>Last change</th><th></th></tr></thead>
+  <tbody>
+    {% for contentItem in object_list %}
+    <tr>
+      <td>{{ contentItem }}</td>
+      <td><span class="status {{ contentItem.status }}">{{ contentItem.get_status_display }}</span></td>
+      <td>{{ contentItem.updatedAt|date:"M j, g:i A" }}</td>
+      <td class="rowActions">
+        {% if canPublish or contentItem.status == "draft" %}
+        <a href="{% url 'editContent' contentSlug contentItem.pk %}" aria-label="Edit {{ contentItem }}">Edit</a>
+        {% endif %}
+        {% if canPublish %}
+        <a href="{% url 'deleteContent' contentSlug contentItem.pk %}" aria-label="Delete {{ contentItem }}">Delete</a>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if is_paginated %}
+<p class="pages">
+  {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+  Page {{ page_obj.number }} of {{ paginator.num_pages }}
+  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+</p>
+{% endif %}
+{% else %}
+<p>Nothing here yet.</p>
+{% endif %}
+{% if not canPublish %}<p class="hint">Published items can be changed only by an Admin.</p>{% endif %}
+{% endblock %}

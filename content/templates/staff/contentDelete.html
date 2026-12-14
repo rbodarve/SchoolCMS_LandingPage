@@ -1,0 +1,13 @@
+{% extends "staff/base.html" %}
+{% block title %}Delete {{ contentName }}{% endblock %}
+{% block main %}
+<h1>Delete this {{ contentName }}?</h1>
+<p>“{{ object }}” will be removed from the CMS and the landing page. This cannot be undone.</p>
+<form method="post">
+  {% csrf_token %}
+  <div class="formActions">
+    <button class="mainButton" type="submit">Delete</button>
+    <a href="{% url 'contentList' contentSlug %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

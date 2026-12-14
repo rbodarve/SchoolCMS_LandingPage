@@ -1,0 +1,154 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.forms import modelform_factory
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+
+from .forms import StaffForm
+from .models import ContactMessage, Event, News, Program, PublishableContent, SiteSettings, Testimonial
+
+CONTENT_MODELS = {"programs": Program, "news": News, "events": Event, "testimonials": Testimonial}
+
+
+class ContentMixin(PermissionRequiredMixin):
+    permissionAction = "view"
+
+    def setup(self, request, *args, **kwargs):
+        super().setup(request, *args, **kwargs)
+        self.contentSlug = kwargs["contentSlug"]
+        self.contentModel = CONTENT_MODELS.get(self.contentSlug)
+        if self.contentModel is None:
+            raise Http404
+        self.canPublish = request.user.has_perm("content.publish_content")
+
+    def get_permission_required(self):
+        return [f"content.{self.permissionAction}_{self.contentModel._meta.model_name}"]
+
+    def get_queryset(self):
+        return self.contentModel.objects.all()
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            contentSlug=self.contentSlug,
+            contentName=self.contentModel._meta.verbose_name,
+            contentNamePlural=self.contentModel._meta.verbose_name_plural,
+            canPublish=self.canPublish,
+            **kwargs,
+        )
+
+    def get_success_url(self):
+        return reverse("contentList", args=[self.contentSlug])
+
+
+class ContentFormMixin(ContentMixin):
+    template_name = "staff/contentForm.html"
+
+    def get_form_class(self):
+        return modelform_factory(self.contentModel, form=StaffForm, fields="__all__")
+
+    def get_form_kwargs(self):
+        return super().get_form_kwargs() | {"canPublish": self.canPublish}
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f"Saved “{self.object}” as {self.object.get_status_display().lower()}.")
+        return response
+
+
+class ContentListView(ContentMixin, ListView):
+    template_name = "staff/contentList.html"
+    paginate_by = 20
+
+
+class ContentCreateView(ContentFormMixin, CreateView):
+    permissionAction = "add"
+
+
+class ContentUpdateView(ContentFormMixin, UpdateView):
+    permissionAction = "change"
+
+    def get_queryset(self):
+        contentItems = super().get_queryset()
+        return contentItems if self.canPublish else contentItems.filter(status=PublishableContent.DRAFT)
+
+
+class ContentDeleteView(ContentMixin, DeleteView):
+    permissionAction = "delete"
+    template_name = "staff/contentDelete.html"
+
+    def form_valid(self, form):
+        messages.success(self.request, f"Deleted “{self.object}”.")
+        return super().form_valid(form)
+
+
+@login_required
+@permission_required("content.view_program", raise_exception=True)
+def staffDashboard(request):
+    contentCounts = []
+    draftItems = []
+    for contentSlug, contentModel in CONTENT_MODELS.items():
+        drafts = contentModel.objects.filter(status=PublishableContent.DRAFT)
+        contentCounts.append(
+            {
+                "contentSlug": contentSlug,
+                "contentNamePlural": contentModel._meta.verbose_name_plural,
+                "publishedCount": contentModel.objects.published().count(),
+                "draftCount": len(drafts),
+            }
+        )
+        draftItems += [
+            {"contentSlug": contentSlug, "contentName": contentModel._meta.verbose_name, "contentItem": draft}
+            for draft in drafts
+        ]
+    draftItems.sort(key=lambda draft: draft["contentItem"].updatedAt, reverse=True)
+    return render(
+        request,
+        "staff/dashboard.html",
+        {
+            "contentCounts": contentCounts,
+            "draftItems": draftItems,
+            "unreadCount": ContactMessage.objects.filter(isRead=False).count(),
+        },
+    )
+
+
+@login_required
+@permission_required("content.change_sitesettings", raise_exception=True)
+def editSiteSettings(request):
+    siteSettingsForm = modelform_factory(SiteSettings, form=StaffForm, fields="__all__")(
+        request.POST or None, request.FILES or None, instance=SiteSettings.objects.first()
+    )
+    if siteSettingsForm.is_valid():
+        siteSettingsForm.save()
+        messages.success(request, "Saved the site settings.")
+        return redirect("editSiteSettings")
+    return render(request, "staff/siteSettings.html", {"form": siteSettingsForm})
+
+
+@login_required
+@permission_required("content.view_contactmessage", raise_exception=True)
+def messageList(request):
+    return render(request, "staff/messageList.html", {"contactMessages": ContactMessage.objects.all()})
+
+
+@login_required
+@permission_required("content.view_contactmessage", raise_exception=True)
+def messageDetail(request, messageId):
+    contactMessage = get_object_or_404(ContactMessage, pk=messageId)
+    if not contactMessage.isRead:
+        contactMessage.isRead = True
+        contactMessage.save()
+    return render(request, "staff/messageDetail.html", {"contactMessage": contactMessage})
+
+
+@require_POST
+@login_required
+@permission_required("content.delete_contactmessage", raise_exception=True)
+def deleteMessage(request, messageId):
+    get_object_or_404(ContactMessage, pk=messageId).delete()
+    messages.success(request, "Deleted the message.")
+    return redirect("messageList")
