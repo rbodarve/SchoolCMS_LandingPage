@@ -5,7 +5,7 @@ from datetime import timedelta
 from io import BytesIO
 from unittest.mock import patch
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.core.files import File
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
@@ -203,6 +203,9 @@ class StaffAccessTests(SeededTestCase):
             reverse("messageDetail", args=[1]),
             reverse("auditLog"),
             reverse("changePassword"),
+            reverse("accountList"),
+            reverse("addAccount"),
+            reverse("editAccount", args=[self.editorUser.pk]),
             reverse("contentList", args=["news"]),
             reverse("addContent", args=["news"]),
             reverse("editContent", args=["news", self.draftNews.pk]),
@@ -361,6 +364,85 @@ class PasswordChangeTests(SeededTestCase):
                 self.assertContains(self.changePassword(oldPassword, newPassword), "Nothing was saved")
         self.assertTrue(self.client_class().login(username="editor", password="upDavaoEditor1"))
         self.assertFalse(AuditEntry.objects.exists())
+
+
+class StaffAccountTests(SeededTestCase):
+    newPassword = "jeepneyStop42"
+
+    def setUp(self):
+        self.client.force_login(self.adminUser)
+        self.adminRole = Group.objects.get(name="Admin")
+        self.editorRole = Group.objects.get(name="Editor")
+        self.editorUrl = reverse("editAccount", args=[self.editorUser.pk])
+
+    def getActions(self):
+        return [(entry.username, entry.action, entry.itemName) for entry in AuditEntry.objects.order_by("id")]
+
+    def testAdminAddsAnAccount(self):
+        formData = {"username": "maria", "role": self.editorRole.pk, "password": self.newPassword, "is_active": "on"}
+        self.assertRedirects(self.client.post(reverse("addAccount"), formData), reverse("accountList"))
+        browser = self.client_class()
+        self.assertTrue(browser.login(username="maria", password=self.newPassword))
+        self.assertEqual(browser.get(reverse("staffDashboard")).status_code, 200)
+        self.assertEqual(browser.get(reverse("accountList")).status_code, 403)
+        self.assertEqual(self.getActions(), [("admin", "Added as Editor", "maria")])
+
+    def testWrongNewAccountsAreRejected(self):
+        formData = {"username": "maria", "role": self.editorRole.pk, "password": self.newPassword, "is_active": "on"}
+        for change in ({"password": ""}, {"password": "12345"}, {"username": "EDITOR"}, {"username": "\u0430dmin"}, {"role": ""}):
+            with self.subTest(change=change):
+                self.assertContains(self.client.post(reverse("addAccount"), formData | change), "Nothing was saved")
+        self.assertEqual(User.objects.count(), 2)
+        self.assertFalse(AuditEntry.objects.exists())
+
+    def testDeactivatedStaffAreLoggedOut(self):
+        browser = self.client_class()
+        browser.force_login(self.editorUser)
+        self.client.post(self.editorUrl, {"role": self.editorRole.pk})
+        self.assertEqual(browser.get(reverse("staffDashboard")).status_code, 302)
+        self.assertFalse(browser.login(username="editor", password="upDavaoEditor1"))
+        self.assertEqual(self.getActions(), [("admin", "Deactivated", "editor")])
+
+    def testRoleAndPasswordCanBeChanged(self):
+        formData = {"username": "renamed", "role": self.adminRole.pk, "password": self.newPassword, "is_active": "on"}
+        self.client.post(self.editorUrl, formData)
+        self.assertTrue(self.client_class().login(username="editor", password=self.newPassword))
+        self.assertEqual(list(self.editorUser.groups.all()), [self.adminRole])
+        self.assertEqual(
+            self.getActions(), [("admin", "Made Admin", "editor"), ("admin", "Reset password", "editor")]
+        )
+
+    def testSavingWithoutChangesKeepsThePassword(self):
+        self.client.post(self.editorUrl, {"role": self.editorRole.pk, "password": "", "is_active": "on"})
+        self.assertTrue(self.client_class().login(username="editor", password="upDavaoEditor1"))
+        self.assertFalse(AuditEntry.objects.exists())
+
+    def testPasswordResetKeepsOtherRolesAndOldUsernames(self):
+        User.objects.create_user("EDITOR")
+        self.editorUser.groups.set([self.adminRole, self.editorRole])
+        shownRole = self.editorUser.groups.first()
+        self.client.post(self.editorUrl, {"role": shownRole.pk, "password": self.newPassword, "is_active": "on"})
+        self.assertTrue(self.client_class().login(username="editor", password=self.newPassword))
+        self.assertEqual(self.editorUser.groups.count(), 2)
+
+    def testEditPageStillShowsWhoIsLoggedIn(self):
+        self.assertContains(self.client.get(self.editorUrl), "<span>admin</span>")
+
+    def testAdminsCannotEditThemselvesOrSuperusers(self):
+        superuser = User.objects.create_superuser("owner", password=self.newPassword)
+        for account in (self.adminUser, superuser):
+            with self.subTest(account=account):
+                accountUrl = reverse("editAccount", args=[account.pk])
+                response = self.client.post(accountUrl, {"role": self.editorRole.pk})
+                self.assertEqual(response.status_code, 404)
+                self.assertNotContains(self.client.get(reverse("accountList")), accountUrl)
+
+    def testEditorsAreRefused(self):
+        self.client.force_login(self.editorUser)
+        formData = {"username": "maria", "role": self.adminRole.pk, "password": self.newPassword, "is_active": "on"}
+        for accountUrl in (reverse("addAccount"), reverse("editAccount", args=[self.adminUser.pk]), self.editorUrl):
+            self.assertEqual(self.client.post(accountUrl, formData).status_code, 403)
+        self.assertEqual(User.objects.count(), 2)
 
 
 class EditorTests(SeededTestCase):

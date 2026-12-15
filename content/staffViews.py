@@ -3,6 +3,7 @@ import logging
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.models import User
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.forms import modelform_factory
@@ -13,7 +14,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .attempts import getClientAddress, startAttempt
-from .forms import StaffForm
+from .forms import StaffAccountForm, StaffForm
 from .models import AuditEntry, ContactMessage, Event, News, Program, PublishableContent, SiteSettings, Testimonial
 from .views import previewPage
 
@@ -158,9 +159,54 @@ class ContentDeleteView(ContentMixin, DeleteView):
         return response
 
 
-class AuditLogView(PermissionRequiredMixin, ListView):
+class AdminOnlyMixin(PermissionRequiredMixin):
     # Only Admins hold this permission. A new one would not reach sites that are already seeded.
     permission_required = "content.change_sitesettings"
+
+
+class AccountListView(AdminOnlyMixin, ListView):
+    queryset = User.objects.order_by("username").prefetch_related("groups")
+    template_name = "staff/accountList.html"
+    paginate_by = 20
+
+
+class AccountFormMixin(AdminOnlyMixin):
+    form_class = StaffAccountForm
+    template_name = "staff/accountForm.html"
+    success_url = reverse_lazy("accountList")
+    context_object_name = "account"  # The default, "user", would replace the logged in user on the page.
+
+    def form_valid(self, form):
+        role = form.cleaned_data["role"]
+        if self.object is None:
+            actions = [f"Added as {role}"]
+        else:
+            actions = []
+            if "role" in form.changed_data:
+                actions.append(f"Made {role}")
+            if "is_active" in form.changed_data:
+                actions.append("Reactivated" if form.cleaned_data["is_active"] else "Deactivated")
+            if form.cleaned_data["password"]:
+                actions.append("Reset password")
+        response = super().form_valid(form)
+        for action in actions:
+            recordChange(self.request, action, "account", self.object.username)
+        messages.success(self.request, f"Saved the account “{self.object.username}”.")
+        return response
+
+
+class AccountCreateView(AccountFormMixin, CreateView):
+    pass
+
+
+class AccountUpdateView(AccountFormMixin, UpdateView):
+    def get_queryset(self):
+        # Admins cannot edit themselves, so the one who makes a change always stays an Admin.
+        # ponytail: two Admins who demote each other at the same instant both succeed; lock the rows if that matters.
+        return User.objects.filter(is_superuser=False).exclude(pk=self.request.user.pk)
+
+
+class AuditLogView(AdminOnlyMixin, ListView):
     model = AuditEntry
     template_name = "staff/auditLog.html"
     paginate_by = 20

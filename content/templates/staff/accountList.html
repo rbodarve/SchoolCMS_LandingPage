@@ -1,0 +1,28 @@
+{% extends "staff/base.html" %}
+{% block title %}Staff accounts{% endblock %}
+{% block main %}
+<div class="pageHeading">
+  <h1>Staff accounts</h1>
+  <a class="mainButton" href="{% url 'addAccount' %}">Add account</a>
+</div>
+<table>
+  <thead><tr><th>Username</th><th>Role</th><th>Can log in</th><th>Last login</th><th></th></tr></thead>
+  <tbody>
+    {% for account in object_list %}
+    <tr>
+      <td>{{ account.username }}{% if account == user %} (you){% endif %}</td>
+      <td>{% if account.is_superuser %}Superuser{% else %}{% for role in account.groups.all %}{{ role }}{% empty %}None{% endfor %}{% endif %}</td>
+      <td>{{ account.is_active|yesno:"Yes,No" }}</td>
+      <td>{{ account.last_login|date:"M j, Y, g:i A"|default:"Never" }}</td>
+      <td class="rowActions">
+        {% if account != user and not account.is_superuser %}
+        <a href="{% url 'editAccount' account.pk %}" aria-label="Edit {{ account.username }}">Edit</a>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "staff/pageLinks.html" %}
+<p class="hint">You cannot edit your own account here. Use Change password, or ask another Admin.</p>
+{% endblock %}

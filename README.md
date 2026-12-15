@@ -74,6 +74,7 @@ These passwords work only on a local copy. The live demo uses different ones.
 | Publish and delete content | No | Yes |
 | Read contact messages | No | Yes |
 | Change the school name, hero, about text and contact details | No | Yes |
+| Add and deactivate staff accounts, change roles and reset passwords | No | Yes |
 | See the audit log of who changed, published or deleted what | No | Yes |
 
 - The landing page shows only published content. News appears from its publish date, and events stay until the end of their day.
@@ -119,7 +120,7 @@ python manage.py test
 
 ## Known limits
 
-- Staff accounts are created by the `seed` command. The CMS has no screen for managing users.
+- Staff who forget their password must ask an Admin to reset it. There is no reset by email.
 - The limits on messages and log in attempts count per network address. They slow down an attack from many addresses, but do not stop it.
 
 ## Credits

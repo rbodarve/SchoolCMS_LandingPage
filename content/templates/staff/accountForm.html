@@ -1,0 +1,12 @@
+{% extends "staff/base.html" %}
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} account{% endblock %}
+{% block main %}
+<h1>{% if object %}Edit{% else %}Add{% endif %} account</h1>
+<form class="contentForm" method="post">
+  {% include "staff/formFields.html" %}
+  <div class="formActions">
+    <button class="mainButton" type="submit">Save</button>
+    <a href="{% url 'accountList' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
