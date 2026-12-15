@@ -17,16 +17,16 @@ SEED_IMAGE_FOLDER = Path(__file__).resolve().parents[2] / "seedImages"
 
 SITE_SETTINGS = {
     "schoolName": "UP Davao",
-    "schoolTagline": "The city campus on Quezon Boulevard",
+    "schoolTagline": "The premier university at the heart of Davao.",
     "heroHeading": "A university in the middle of the city",
-    "heroText": "UP Davao teaches design, computing and the arts in Poblacion, a short walk from the people and places "
+    "heroText": "UP Davao teaches design, computing and the arts in Davao Proper, a short walk from the people and places "
     "our students learn from.",
     "aboutHeading": "Davao is our classroom",
-    "aboutText": "UP Davao stands in front of Felcris Centrale on Quezon Boulevard. Jeepneys from most parts of the city "
+    "aboutText": "UP Davao stands on Quezon Boulevard. Jeepneys from most parts of the city "
     "stop within a few minutes of the gate.\n\n"
     "That location shapes how we teach. Architecture classes measure real streets, computing teams build tools for "
     "local offices, and student films are shown to the neighborhoods that appear in them.",
-    "addressComplete": "Quezon Boulevard, in front of Felcris Centrale, Poblacion District, Davao City, Davao del Sur",
+    "addressComplete": "Quezon Boulevard, Poblacion District, Davao City, Davao del Sur",
     "zipCode": "8000",
     "phoneNumber": "(082) 555 0142",
     "schoolEmail": "info@updavao.example",
@@ -34,7 +34,7 @@ SITE_SETTINGS = {
 
 PROGRAMS = [
     ("BS Architecture", "undergraduate", "published", "atrium.jpg",
-     "Five years of design studio, with site work in Poblacion and the coastal barangays."),
+     "Five years of design studio, with site work in Davao Proper and the coastal barangays."),
     ("BS Computer Science", "undergraduate", "published", "",
      "Programming, data and systems, ending in a year-long project for a local office."),
     ("BA Communication and Media Arts", "undergraduate", "published", "",
@@ -55,7 +55,7 @@ NEWS = [
     ("Architecture students measure the sidewalks of Quezon Boulevard", 9, "published", "quezonBoulevard.jpg",
      "Third-year students spent four Saturdays recording sidewalk widths, ramps and obstructions near the campus.\n\n"
      "The finished drawings are on display in the atrium until the end of the month."),
-    ("The library now opens to Poblacion residents on Saturdays", 18, "published", "mainLibrary.jpg",
+    ("The library now opens to Davao Proper residents on Saturdays", 18, "published", "mainLibrary.jpg",
      "Residents can read in the main library every Saturday from 9 AM to 3 PM. Bring one valid ID.\n\n"
      "Borrowing is still limited to students and staff."),
     ("Computer laboratory hours change in January", 0, "draft", "",

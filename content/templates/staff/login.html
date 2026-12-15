@@ -2,7 +2,7 @@
 {% block title %}Log in{% endblock %}
 {% block main %}
 <form class="loginForm" method="post">
-  <h1>Staff log in</h1>
+  <h1>Sign In</h1>
   {% csrf_token %}
   {% if isLimited %}<p class="formError" role="alert">Too many failed attempts. Try again in 15 minutes.</p>{% endif %}
   {{ form.non_field_errors }}
