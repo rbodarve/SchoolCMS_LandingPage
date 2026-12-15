@@ -223,6 +223,18 @@ class StaffAccessTests(SeededTestCase):
         self.assertContains(response, "Open the CMS")
         self.assertNotContains(response, "Sign In")
 
+    def testPublicPagesShowWhoIsLoggedIn(self):
+        publicUrls = [
+            reverse("landingPage"), reverse("newsList"), reverse("newsDetail", args=[self.publishedNews.pk])
+        ]
+        for publicUrl in publicUrls:
+            self.assertNotContains(self.client.get(publicUrl), "Signed in as")
+        for user in (self.adminUser, self.editorUser):
+            self.client.force_login(user)
+            for publicUrl in publicUrls:
+                with self.subTest(user=user, publicUrl=publicUrl):
+                    self.assertContains(self.client.get(publicUrl), f"Signed in as {user.username}")
+
     def testLoginPageLinksBackToTheSite(self):
         self.assertContains(self.client.get(reverse("staffLogin")), f'href="{reverse("landingPage")}">Home')
 
