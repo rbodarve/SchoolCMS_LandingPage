@@ -1,91 +1,99 @@
-# School CMS and Landing Page
+# UP Davao School CMS
 
-A landing page for UP Davao, a made-up city campus on Quezon Boulevard in Davao City, and the CMS that its staff use to manage what the page shows. This is a demo project, not an official University of the Philippines website.
+A landing page for UP Davao, a made-up city campus, and the CMS that its staff use to manage what the page shows. This is a demo project, not an official University of the Philippines website.
 
-**Live demo:** https://school-cms-landing-page.vercel.app
+Live demo: https://school-cms-landing-page.vercel.app
 
-![The landing page](screenshots/landingPage.jpg)
+## Tools
 
-## Run the project
+- Python 3.12+
+- Django 5.2
+- SQLite (the live demo uses Postgres)
+- Plain HTML and CSS
 
-You need Python 3.12 or newer. No database server is needed.
+## How to run
 
-1. Clone the repository and open its folder.
+Install Python 3.12 or newer. No database server is needed.
 
-   ```
-   git clone https://github.com/rbodarve/SchoolCMS_LandingPage.git
-   cd SchoolCMS_LandingPage
-   ```
+```
+git clone https://github.com/rbodarve/SchoolCMS_LandingPage.git
+cd SchoolCMS_LandingPage
+python -m venv .venv
+```
 
-2. Create and activate a virtual environment.
+Activate the environment:
 
-   Windows (PowerShell):
+```
+# Windows (PowerShell)
+.venv\Scripts\Activate.ps1
 
-   ```
-   python -m venv .venv
-   .venv\Scripts\Activate.ps1
-   ```
+# macOS or Linux
+source .venv/bin/activate
+```
 
-   If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope Process RemoteSigned` and activate again.
+If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope Process RemoteSigned` and activate again.
 
-   macOS or Linux:
+Install the packages:
 
-   ```
-   python3 -m venv .venv
-   source .venv/bin/activate
-   ```
+```
+pip install -r requirements.txt
+```
 
-3. Install the packages, create the database and add the demo content.
+Create the database and add the demo content:
 
-   ```
-   pip install -r requirements.txt
-   python manage.py migrate
-   python manage.py seed
-   ```
+```
+python manage.py migrate
+python manage.py seed
+```
 
-4. Start the server.
+Start the site:
 
-   ```
-   python manage.py runserver
-   ```
+```
+python manage.py runserver
+```
 
-5. Open http://127.0.0.1:8000 for the landing page and http://127.0.0.1:8000/staff/ for the CMS.
-
-| Local account | Password | Role |
-|---|---|---|
-| `admin` | `upDavaoAdmin1` | Admin |
-| `editor` | `upDavaoEditor1` | Editor |
+- Open http://localhost:8000 for the landing page
+- Open http://localhost:8000/staff/login/ for the login
+  - Admin: `admin` / `upDavaoAdmin1`
+  - Editor: `editor` / `upDavaoEditor1`
+- Open http://localhost:8000/staff/ for the CMS dashboard
 
 These passwords work only on a local copy. The live demo uses different ones.
 
-## Try it
+Run the tests:
 
-1. Log in as `editor` and add a news item. It is saved as a draft and does not appear on the landing page.
-2. Log out, then log in as `admin`. The draft is listed on the dashboard under "Drafts to review".
-3. Open it, set the status to Published and save. It now appears on the landing page.
-4. Send a message with the contact form. It appears in the CMS under Messages.
+```
+python manage.py test
+```
 
-## Features
+## Env (optional)
 
-| | Editor | Admin |
-|---|---|---|
-| Add programs, news, events and testimonials | Yes, as drafts | Yes |
-| Edit content | Drafts only | Yes |
-| Publish, delete and restore content | No | Yes |
-| Read contact messages | No | Yes |
-| Change the school name, hero, about text and contact details | No | Yes |
-| Add and deactivate staff accounts, change roles and reset passwords | No | Yes |
-| See the audit log of who changed, published or deleted what | No | Yes |
+A local copy needs none of these.
 
-- The landing page shows only published content. News appears from its publish date, and events stay until the end of their day.
-- Staff can preview a saved draft on the public page before it is published. Visitors cannot open the preview.
-- Staff can change their own password. This logs them out of other browsers. On the live demo, this page and the staff accounts page are read-only.
-- Uploaded images must be JPG or PNG files of up to 2 MB.
-- Deleted content can be restored as a draft, or deleted permanently. Deleted contact messages cannot be restored.
-- Replacing an image or permanently deleting an item also deletes the old image file.
-- The CMS menu shows Admins how many contact messages are unread.
-- The contact form has a hidden field that catches simple bots, and accepts 5 messages per address every 15 minutes.
-- The log in page blocks an address for up to 15 minutes after 10 failed attempts.
+```
+DJANGO_DEBUG=false
+DJANGO_SECRET_KEY=string            # required when debug is off
+DJANGO_ALLOWED_HOSTS=example.com    # separate several with commas
+DATABASE_URL=postgresql://...       # Postgres with SSL, instead of SQLite
+BLOB_READ_WRITE_TOKEN=string        # Vercel Blob, instead of the media folder
+ADMIN_PASSWORD=string               # used by seed for a new admin account
+EDITOR_PASSWORD=string              # used by seed for a new editor account
+```
+
+## Figma
+
+https://www.figma.com/proto/AzVXM0PmtY4qMdKaXpNkOi/SchoolCMS_Prototype?page-id=24%3A2&node-id=24-4&starting-point-node-id=24%3A4&scaling=scale-down-width&hide-ui=1
+
+## What staff can do
+
+- **Editor:** add programs, news, events and testimonials as drafts, then edit and preview them.
+- **Admin:** also publish, delete and restore content, read contact messages, change the site settings, manage staff accounts and see the audit log.
+
+On the live demo, the password and staff accounts pages are read-only.
+
+## Screenshots
+
+![The landing page](screenshots/landingPage.jpg)
 
 ![The CMS dashboard](screenshots/dashboard.jpg)
 
@@ -93,42 +101,8 @@ These passwords work only on a local copy. The live demo uses different ones.
 
 ![The audit log](screenshots/auditLog.jpg)
 
-## How it works
-
-```
-Staff ---> /staff/ (CMS) ---> database + images ---> / (landing page) ---> Public
-                                   ^                       |
-                                   +---- contact form -----+
-```
-
-| Path | What it is |
-|---|---|
-| `content/models.py` | The database tables |
-| `content/views.py` | The public pages |
-| `content/staffViews.py` | The CMS. The four content types share one set of list, add, edit and delete views |
-| `content/forms.py` | The CMS forms and the contact form |
-| `content/management/commands/seed.py` | The demo content, roles and accounts |
-| `content/attempts.py` | The limits on log in attempts and contact messages |
-| `content/blobStorage.py` | Image storage for the live demo |
-| `content/templates/` and `content/static/` | The pages, styles and fonts |
-| `content/tests.py` | The tests |
-| `schoolSite/` | Project settings and URLs |
-
-Built with Django 5.2, Django templates and plain CSS. A local copy uses SQLite and a `media` folder. The live demo runs on Vercel with a Neon Postgres database and Vercel Blob, because Vercel does not keep local files.
-
-## Run the tests
-
-```
-python manage.py test
-```
-
-## Known limits
-
-- Staff who forget their password must ask an Admin to reset it. There is no reset by email.
-- The limits on messages and log in attempts count per network address. They slow down an attack from many addresses, but do not stop it.
-
 ## Credits
 
 - Visual style inspired by the [UP Mindanao website](https://upmin.edu.ph). Its seal, text and code are not used.
-- Photos from Wikimedia Commons. They show the real UP Mindanao campus and Quezon Boulevard. Authors and licenses are in [content/seedImages/CREDITS.md](content/seedImages/CREDITS.md).
+- Photos from Wikimedia Commons. Authors and licenses are in [content/seedImages/CREDITS.md](content/seedImages/CREDITS.md).
 - Fonts: Marcellus and Mulish, under the SIL Open Font License. The license files are in `content/static/content/fonts`.
