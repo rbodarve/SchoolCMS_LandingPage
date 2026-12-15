@@ -182,12 +182,19 @@ class AccountListView(AdminOnlyMixin, ListView):
     template_name = "staff/accountList.html"
     paginate_by = 20
 
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(isReadOnly=settings.IS_HOSTED, **kwargs)
+
 
 class AccountFormMixin(AdminOnlyMixin):
     form_class = StaffAccountForm
     template_name = "staff/accountForm.html"
     success_url = reverse_lazy("accountList")
     context_object_name = "account"  # The default, "user", would replace the logged in user on the page.
+
+    def has_permission(self):
+        # The live demo is shared, so one visitor must not lock out the others.
+        return not settings.IS_HOSTED and super().has_permission()
 
     def form_valid(self, form):
         role = form.cleaned_data["role"]

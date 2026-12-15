@@ -437,6 +437,20 @@ class StaffAccountTests(SeededTestCase):
     def testEditPageStillShowsWhoIsLoggedIn(self):
         self.assertContains(self.client.get(self.editorUrl), "<span>admin</span>")
 
+    @override_settings(IS_HOSTED=True)
+    def testLiveDemoAccountsAreReadOnly(self):
+        response = self.client.get(reverse("accountList"))
+        self.assertContains(response, "read-only for demo purposes")
+        self.assertContains(response, "editor")
+        formData = {"username": "maria", "role": self.adminRole.pk, "password": self.newPassword, "is_active": "on"}
+        for accountUrl in (reverse("addAccount"), self.editorUrl):
+            with self.subTest(accountUrl=accountUrl):
+                self.assertNotContains(response, accountUrl)
+                self.assertEqual(self.client.get(accountUrl).status_code, 403)
+                self.assertEqual(self.client.post(accountUrl, formData).status_code, 403)
+        self.assertEqual(User.objects.count(), 2)
+        self.assertTrue(self.client_class().login(username="editor", password="upDavaoEditor1"))
+
     def testAdminsCannotEditThemselvesOrSuperusers(self):
         superuser = User.objects.create_superuser("owner", password=self.newPassword)
         for account in (self.adminUser, superuser):

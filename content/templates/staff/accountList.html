@@ -3,8 +3,9 @@
 {% block main %}
 <div class="pageHeading">
   <h1>Staff accounts</h1>
-  <a class="mainButton" href="{% url 'addAccount' %}">Add account</a>
+  {% if not isReadOnly %}<a class="mainButton" href="{% url 'addAccount' %}">Add account</a>{% endif %}
 </div>
+{% if isReadOnly %}<p class="notice">This page is read-only for demo purposes. Accounts cannot be added or changed here.</p>{% endif %}
 <table>
   <thead><tr><th>Username</th><th>Role</th><th>Can log in</th><th>Last login</th><th></th></tr></thead>
   <tbody>
@@ -15,7 +16,7 @@
       <td>{{ account.is_active|yesno:"Yes,No" }}</td>
       <td>{{ account.last_login|date:"M j, Y, g:i A"|default:"Never" }}</td>
       <td class="rowActions">
-        {% if account != user and not account.is_superuser %}
+        {% if not isReadOnly and account != user and not account.is_superuser %}
         <a href="{% url 'editAccount' account.pk %}" aria-label="Edit {{ account.username }}">Edit</a>
         {% endif %}
       </td>
@@ -24,5 +25,5 @@
   </tbody>
 </table>
 {% include "staff/pageLinks.html" %}
-<p class="hint">You cannot edit your own account here. Use Change password, or ask another Admin.</p>
+{% if not isReadOnly %}<p class="hint">You cannot edit your own account here. Use Change password, or ask another Admin.</p>{% endif %}
 {% endblock %}
