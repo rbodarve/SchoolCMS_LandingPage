@@ -15,6 +15,12 @@ def getVisibleNews():
     return News.objects.published().filter(publishDate__lte=timezone.localdate())
 
 
+def withPreview(contentItems, previewItem):
+    if isinstance(previewItem, contentItems.model):
+        return contentItems | contentItems.model.objects.filter(pk=previewItem.pk)
+    return contentItems
+
+
 def landingPage(request):
     contactForm = ContactForm(request.POST or None)
     if contactForm.is_valid():
@@ -25,17 +31,23 @@ def landingPage(request):
             messages.success(request, "Your message was sent. We will reply by email.", extra_tags="contact")
             return redirect(f"{reverse('landingPage')}#contact")
         contactForm.add_error(None, "You sent several messages already. Try again in 15 minutes.")
+    return renderLandingPage(request, contactForm)
+
+
+def renderLandingPage(request, contactForm, previewItem=None, **pageContext):
     startOfToday = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
     return render(
         request,
         "content/landingPage.html",
         {
             "siteSettings": SiteSettings.objects.first(),
-            "programs": Program.objects.published(),
+            "programs": withPreview(Program.objects.published(), previewItem),
             "newsItems": getVisibleNews()[:LANDING_NEWS_COUNT],
-            "events": Event.objects.published().filter(startsAt__gte=startOfToday),
-            "testimonials": Testimonial.objects.published(),
+            "events": withPreview(Event.objects.published().filter(startsAt__gte=startOfToday), previewItem),
+            "testimonials": withPreview(Testimonial.objects.published(), previewItem),
             "contactForm": contactForm,
+            "previewItem": previewItem,
+            **pageContext,
         },
     )
 
@@ -49,11 +61,18 @@ def newsList(request):
 
 
 def newsDetail(request, newsId):
+    return renderNewsDetail(request, get_object_or_404(getVisibleNews(), pk=newsId))
+
+
+def renderNewsDetail(request, newsItem, **pageContext):
     return render(
         request,
         "content/newsDetail.html",
-        {
-            "siteSettings": SiteSettings.objects.first(),
-            "newsItem": get_object_or_404(getVisibleNews(), pk=newsId),
-        },
+        {"siteSettings": SiteSettings.objects.first(), "newsItem": newsItem, **pageContext},
     )
+
+
+def previewPage(request, previewItem, contentSlug):
+    if isinstance(previewItem, News):
+        return renderNewsDetail(request, previewItem, previewItem=previewItem, contentSlug=contentSlug)
+    return renderLandingPage(request, ContactForm(), previewItem, contentSlug=contentSlug)

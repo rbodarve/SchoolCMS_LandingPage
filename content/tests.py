@@ -17,7 +17,7 @@ from PIL import Image
 from content.blobStorage import BlobStorage
 from content.management.commands.seed import SEED_IMAGE_FOLDER
 from content.models import ContactMessage, Event, News, Program, RequestAttempt, SiteSettings, Testimonial
-from content.staffViews import MAXIMUM_FAILED_LOGINS
+from content.staffViews import CONTENT_MODELS, MAXIMUM_FAILED_LOGINS
 from content.views import MAXIMUM_MESSAGES
 
 temporaryMediaFolder = tempfile.mkdtemp()
@@ -229,6 +229,44 @@ class StaffAccessTests(SeededTestCase):
     def testUnknownContentTypeIsNotFound(self):
         self.client.force_login(self.adminUser)
         self.assertEqual(self.client.get(reverse("contentList", args=["users"])).status_code, 404)
+
+
+class PreviewTests(SeededTestCase):
+    def getPreview(self, contentSlug, contentItem):
+        return self.client.get(reverse("previewContent", args=[contentSlug, contentItem.pk]))
+
+    def testStaffSeeDraftsOfEachType(self):
+        self.client.force_login(self.editorUser)
+        Event.objects.update(startsAt=timezone.now() - timedelta(days=2))
+        for contentModel in CONTENT_MODELS.values():
+            contentModel.objects.update(status="draft")
+        for contentSlug, contentModel in CONTENT_MODELS.items():
+            with self.subTest(contentSlug=contentSlug):
+                draft = contentModel.objects.first()
+                self.assertNotContains(self.client.get(reverse("landingPage")), str(draft))
+                response = self.getPreview(contentSlug, draft)
+                self.assertContains(response, str(draft))
+                self.assertContains(response, reverse("editContent", args=[contentSlug, draft.pk]))
+                draft.refresh_from_db()
+                self.assertEqual(draft.status, "draft")
+
+    def testOtherDraftsStayHidden(self):
+        self.client.force_login(self.adminUser)
+        Program.objects.update(status="draft")
+        previewedProgram = Program.objects.first()
+        response = self.getPreview("programs", previewedProgram)
+        self.assertEqual(list(response.context["programs"]), [previewedProgram])
+
+    def testVisitorsAndAccountsWithoutRoleAreRefused(self):
+        previewUrl = reverse("previewContent", args=["news", self.draftNews.pk])
+        self.assertRedirects(self.client.get(previewUrl), f"{reverse('staffLogin')}?next={previewUrl}")
+        self.client.force_login(User.objects.create_user("visitor"))
+        self.assertEqual(self.client.get(previewUrl).status_code, 403)
+
+    def testPreviewCannotSave(self):
+        self.client.force_login(self.adminUser)
+        previewUrl = reverse("previewContent", args=["news", self.draftNews.pk])
+        self.assertEqual(self.client.post(previewUrl, {"newsTitle": "Changed"}).status_code, 405)
 
 
 class EditorTests(SeededTestCase):

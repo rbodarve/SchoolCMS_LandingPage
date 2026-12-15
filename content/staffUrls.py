@@ -14,5 +14,6 @@ urlpatterns = [
     path("<slug:contentSlug>/", staffViews.ContentListView.as_view(), name="contentList"),
     path("<slug:contentSlug>/add/", staffViews.ContentCreateView.as_view(), name="addContent"),
     path("<slug:contentSlug>/<int:pk>/edit/", staffViews.ContentUpdateView.as_view(), name="editContent"),
+    path("<slug:contentSlug>/<int:pk>/preview/", staffViews.ContentPreviewView.as_view(), name="previewContent"),
     path("<slug:contentSlug>/<int:pk>/delete/", staffViews.ContentDeleteView.as_view(), name="deleteContent"),
 ]

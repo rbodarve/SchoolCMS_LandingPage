@@ -51,6 +51,9 @@ h3 { font-size: 23px; }
 
 .skipLink { position: absolute; left: -999px; }
 .skipLink:focus { left: 8px; top: 8px; z-index: 1; padding: 8px 14px; background: #fff; }
+.previewNotice { position: sticky; top: 0; z-index: 1; margin: 0; padding: 10px var(--edge); background: #222; color: #fff; text-align: center; }
+.previewNotice a { color: inherit; }
+.previewNotice ~ main section { scroll-margin-top: 48px; }
 .demoNotice { margin: 0; padding: 6px var(--edge); background: #f3f3f3; font-size: 13px; text-align: center; }
 
 .topBar {

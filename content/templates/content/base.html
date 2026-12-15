@@ -12,6 +12,9 @@
 </head>
 <body>
   <a class="skipLink" href="#main">Skip to content</a>
+  {% if previewItem %}
+  <p class="previewNotice">Preview of “{{ previewItem }}” ({{ previewItem.get_status_display|lower }}). <a href="{% url 'editContent' contentSlug previewItem.pk %}">Back to editing</a></p>
+  {% endif %}
   <p class="demoNotice">Demo project. This is not an official University of the Philippines website.</p>
   <div class="topBar">
     <span>{{ siteSettings.schoolTagline }}</span>

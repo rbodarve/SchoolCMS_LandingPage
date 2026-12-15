@@ -8,6 +8,7 @@
   <div class="formActions">
     <button class="mainButton" type="submit">Save</button>
     <a href="{% url 'contentList' contentSlug %}">Cancel</a>
+    {% if object %}<a href="{% url 'previewContent' contentSlug object.pk %}#{{ contentSlug }}" target="_blank">Preview last saved version (new tab)</a>{% endif %}
   </div>
 </form>
 {% endblock %}

@@ -15,6 +15,7 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 from .attempts import getClientAddress, startAttempt
 from .forms import StaffForm
 from .models import ContactMessage, Event, News, Program, PublishableContent, SiteSettings, Testimonial
+from .views import previewPage
 
 CONTENT_MODELS = {"programs": Program, "news": News, "events": Event, "testimonials": Testimonial}
 
@@ -105,6 +106,13 @@ class ContentUpdateView(ContentFormMixin, UpdateView):
     def get_queryset(self):
         contentItems = super().get_queryset()
         return contentItems if self.canPublish else contentItems.filter(status=PublishableContent.DRAFT)
+
+
+class ContentPreviewView(ContentUpdateView):
+    http_method_names = ["get"]
+
+    def get(self, request, *args, **kwargs):
+        return previewPage(request, self.get_object(), self.contentSlug)
 
 
 class ContentDeleteView(ContentMixin, DeleteView):

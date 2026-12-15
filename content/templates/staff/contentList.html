@@ -16,6 +16,7 @@
       <td>{{ contentItem.updatedAt|date:"M j, g:i A" }}</td>
       <td class="rowActions">
         {% if canPublish or contentItem.status == "draft" %}
+        <a href="{% url 'previewContent' contentSlug contentItem.pk %}#{{ contentSlug }}" aria-label="Preview {{ contentItem }}">Preview</a>
         <a href="{% url 'editContent' contentSlug contentItem.pk %}" aria-label="Edit {{ contentItem }}">Edit</a>
         {% endif %}
         {% if canPublish %}
