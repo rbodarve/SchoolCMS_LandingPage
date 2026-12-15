@@ -89,6 +89,8 @@ These passwords work only on a local copy. The live demo uses different ones.
 
 ![Editing a news item](screenshots/editNews.jpg)
 
+![The audit log](screenshots/auditLog.jpg)
+
 ## How it works
 
 ```
