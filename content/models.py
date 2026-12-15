@@ -36,7 +36,7 @@ class PublishableContent(ImageOwner):
     DRAFT = "draft"
     PUBLISHED = "published"
     STATUS_CHOICES = [(DRAFT, "Draft"), (PUBLISHED, "Published")]
-    DELETED = "deleted"  # Not a choice, so that a form cannot set it.
+    DELETED = "deleted"
 
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=DRAFT)
     updatedAt = models.DateTimeField(auto_now=True)
@@ -129,7 +129,6 @@ class RequestAttempt(models.Model):
 
 
 class AuditEntry(models.Model):
-    # Names are copied as text so an entry outlives the account and the item.
     username = models.CharField(max_length=150)
     action = models.CharField(max_length=30)
     itemType = models.CharField(max_length=30)

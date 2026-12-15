@@ -51,7 +51,6 @@ class StaffAccountForm(forms.ModelForm):
 
     class Meta:
         model = User
-        # Without "password": the form would copy it to the account as plain text, or empty it.
         fields = ["username", "is_active"]
         labels = {"is_active": "Can log in"}
         help_texts = {"username": "English letters, numbers and @ . + - _ only. It cannot be changed later.", "is_active": ""}
@@ -59,7 +58,6 @@ class StaffAccountForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance.pk:
-            # The audit log stores usernames as text, so a name must keep meaning the same person.
             self.fields["username"].disabled = True
             self.fields["username"].help_text = ""
             self.fields["password"].required = False
@@ -69,7 +67,6 @@ class StaffAccountForm(forms.ModelForm):
     def clean_username(self):
         username = self.cleaned_data["username"]
         if not self.instance.pk:
-            # Letters from other alphabets can look the same, such as a Cyrillic "a" in "admin".
             ASCIIUsernameValidator()(username)
             if User.objects.filter(username__iexact=username).exists():
                 raise ValidationError("This username is already used.")

@@ -69,13 +69,11 @@ class StaffPasswordView(PasswordChangeView):
         return super().get_context_data(isReadOnly=settings.IS_HOSTED, **kwargs)
 
     def post(self, request, *args, **kwargs):
-        # The live demo is shared, so one visitor must not lock out the others.
         if settings.IS_HOSTED:
             return self.http_method_not_allowed(request)
         self.passwordAttempt = startAttempt(request, "password", MAXIMUM_FAILED_LOGINS)
         if self.passwordAttempt is None:
             logger.warning("Password change blocked: address %s", getClientAddress(request))
-            # An empty form, so the page does not reveal whether the old password was right.
             pageContext = self.get_context_data(form=self.form_class(request.user), isLimited=True)
             return self.render_to_response(pageContext, status=429)
         return super().post(request, *args, **kwargs)
@@ -210,7 +208,6 @@ class ContentRemoveView(DeletedContentMixin, DeleteView):
 
 
 class AdminOnlyMixin(PermissionRequiredMixin):
-    # Only Admins hold this permission. A new one would not reach sites that are already seeded.
     permission_required = "content.change_sitesettings"
 
 
@@ -227,10 +224,9 @@ class AccountFormMixin(AdminOnlyMixin):
     form_class = StaffAccountForm
     template_name = "staff/accountForm.html"
     success_url = reverse_lazy("accountList")
-    context_object_name = "account"  # The default, "user", would replace the logged in user on the page.
+    context_object_name = "account"
 
     def has_permission(self):
-        # The live demo is shared, so one visitor must not lock out the others.
         return not settings.IS_HOSTED and super().has_permission()
 
     def form_valid(self, form):
@@ -258,8 +254,6 @@ class AccountCreateView(AccountFormMixin, CreateView):
 
 class AccountUpdateView(AccountFormMixin, UpdateView):
     def get_queryset(self):
-        # Admins cannot edit themselves, so the one who makes a change always stays an Admin.
-        # ponytail: two Admins who demote each other at the same instant both succeed; lock the rows if that matters.
         return User.objects.filter(is_superuser=False).exclude(pk=self.request.user.pk)
 
 
@@ -334,7 +328,6 @@ def messageDetail(request, messageId):
 @permission_required("content.delete_contactmessage", raise_exception=True)
 def deleteMessage(request, messageId):
     get_object_or_404(ContactMessage, pk=messageId).delete()
-    # The sender is left out so that deleting a message also removes their name.
     recordChange(request, "Deleted", "message", f"Message {messageId}")
     messages.success(request, "Deleted the message.")
     return redirect("messageList")

@@ -497,7 +497,7 @@ class UndoDeleteTests(SeededTestCase):
                 itemName = str(contentItem)
                 listUrl, deletedUrl = (reverse(name, args=[contentSlug]) for name in ("contentList", "deletedList"))
                 self.client.post(self.getUrl("deleteContent", contentSlug, contentItem))
-                self.client.get(listUrl)  # shows and clears the notice, which names the item
+                self.client.get(listUrl)
                 self.assertNotContains(self.client.get(listUrl), itemName)
                 self.assertNotIn(contentItem, contentModel.objects.published())
                 self.assertContains(self.client.get(deletedUrl), itemName)
