@@ -14,7 +14,7 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .attempts import getClientAddress, startAttempt
 from .forms import StaffForm
-from .models import ContactMessage, Event, News, Program, PublishableContent, SiteSettings, Testimonial
+from .models import AuditEntry, ContactMessage, Event, News, Program, PublishableContent, SiteSettings, Testimonial
 from .views import previewPage
 
 CONTENT_MODELS = {"programs": Program, "news": News, "events": Event, "testimonials": Testimonial}
@@ -22,6 +22,12 @@ CONTENT_MODELS = {"programs": Program, "news": News, "events": Event, "testimoni
 MAXIMUM_FAILED_LOGINS = 10
 
 logger = logging.getLogger(__name__)
+
+
+def recordChange(request, action, itemType, itemName):
+    AuditEntry.objects.create(
+        username=request.user.get_username(), action=action, itemType=itemType, itemName=itemName
+    )
 
 
 class StaffLoginView(LoginView):
@@ -86,7 +92,12 @@ class ContentFormMixin(ContentMixin):
         return super().get_form_kwargs() | {"canPublish": self.canPublish}
 
     def form_valid(self, form):
+        action = "Edited" if self.object else "Added"
         response = super().form_valid(form)
+        if "status" in form.changed_data:
+            isPublished = self.object.status == PublishableContent.PUBLISHED
+            action += " and published" if isPublished else " and unpublished"
+        recordChange(self.request, action, self.contentModel._meta.verbose_name, str(self.object))
         messages.success(self.request, f"Saved “{self.object}” as {self.object.get_status_display().lower()}.")
         return response
 
@@ -120,8 +131,18 @@ class ContentDeleteView(ContentMixin, DeleteView):
     template_name = "staff/contentDelete.html"
 
     def form_valid(self, form):
+        response = super().form_valid(form)
+        recordChange(self.request, "Deleted", self.contentModel._meta.verbose_name, str(self.object))
         messages.success(self.request, f"Deleted “{self.object}”.")
-        return super().form_valid(form)
+        return response
+
+
+class AuditLogView(PermissionRequiredMixin, ListView):
+    # Only Admins hold this permission. A new one would not reach sites that are already seeded.
+    permission_required = "content.change_sitesettings"
+    model = AuditEntry
+    template_name = "staff/auditLog.html"
+    paginate_by = 20
 
 
 @login_required
@@ -162,7 +183,8 @@ def editSiteSettings(request):
         request.POST or None, request.FILES or None, instance=SiteSettings.objects.first()
     )
     if siteSettingsForm.is_valid():
-        siteSettingsForm.save()
+        siteSettings = siteSettingsForm.save()
+        recordChange(request, "Edited", "site settings", str(siteSettings))
         messages.success(request, "Saved the site settings.")
         return redirect("editSiteSettings")
     return render(request, "staff/siteSettings.html", {"form": siteSettingsForm})
@@ -189,5 +211,7 @@ def messageDetail(request, messageId):
 @permission_required("content.delete_contactmessage", raise_exception=True)
 def deleteMessage(request, messageId):
     get_object_or_404(ContactMessage, pk=messageId).delete()
+    # The sender is left out so that deleting a message also removes their name.
+    recordChange(request, "Deleted", "message", f"Message {messageId}")
     messages.success(request, "Deleted the message.")
     return redirect("messageList")

@@ -127,6 +127,19 @@ class RequestAttempt(models.Model):
     attemptedAt = models.DateTimeField(auto_now_add=True, db_index=True)
 
 
+class AuditEntry(models.Model):
+    # Names are copied as text so an entry outlives the account and the item.
+    username = models.CharField(max_length=150)
+    action = models.CharField(max_length=30)
+    itemType = models.CharField(max_length=30)
+    itemName = models.CharField(max_length=200)
+    recordedAt = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        default_permissions = []
+
+
 class SiteSettings(ImageOwner):
     schoolName = models.CharField(max_length=150)
     schoolTagline = models.CharField(max_length=200)

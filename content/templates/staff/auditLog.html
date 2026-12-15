@@ -1,0 +1,24 @@
+{% extends "staff/base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block main %}
+<h1>Audit log</h1>
+{% if object_list %}
+<table>
+  <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Type</th><th>Item</th></tr></thead>
+  <tbody>
+    {% for entry in object_list %}
+    <tr>
+      <td>{{ entry.recordedAt|date:"M j, Y, g:i A" }}</td>
+      <td>{{ entry.username }}</td>
+      <td>{{ entry.action }}</td>
+      <td>{{ entry.itemType|capfirst }}</td>
+      <td>{{ entry.itemName }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "staff/pageLinks.html" %}
+{% else %}
+<p>No changes yet. Changes that staff make in the CMS appear here.</p>
+{% endif %}
+{% endblock %}

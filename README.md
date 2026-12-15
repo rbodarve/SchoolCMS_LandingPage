@@ -74,6 +74,7 @@ These passwords work only on a local copy. The live demo uses different ones.
 | Publish and delete content | No | Yes |
 | Read contact messages | No | Yes |
 | Change the school name, hero, about text and contact details | No | Yes |
+| See the audit log of who changed, published or deleted what | No | Yes |
 
 - The landing page shows only published content. News appears from its publish date, and events stay until the end of their day.
 - Staff can preview a saved draft on the public page before it is published. Visitors cannot open the preview.

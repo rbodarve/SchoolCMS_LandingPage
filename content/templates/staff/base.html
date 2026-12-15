@@ -33,6 +33,8 @@
       {% endif %}
       {% if perms.content.change_sitesettings %}
       <a href="{% url 'editSiteSettings' %}" {% if 'settings' in request.path %}aria-current="page"{% endif %}>Site settings</a>
+      {% url 'auditLog' as auditUrl %}
+      <a href="{{ auditUrl }}" {% if request.path == auditUrl %}aria-current="page"{% endif %}>Audit log</a>
       {% endif %}
     </nav>
     {% endif %}

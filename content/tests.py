@@ -16,7 +16,7 @@ from PIL import Image
 
 from content.blobStorage import BlobStorage
 from content.management.commands.seed import SEED_IMAGE_FOLDER
-from content.models import ContactMessage, Event, News, Program, RequestAttempt, SiteSettings, Testimonial
+from content.models import AuditEntry, ContactMessage, Event, News, Program, RequestAttempt, SiteSettings, Testimonial
 from content.staffViews import CONTENT_MODELS, MAXIMUM_FAILED_LOGINS
 from content.views import MAXIMUM_MESSAGES
 
@@ -201,6 +201,7 @@ class StaffAccessTests(SeededTestCase):
             reverse("editSiteSettings"),
             reverse("messageList"),
             reverse("messageDetail", args=[1]),
+            reverse("auditLog"),
             reverse("contentList", args=["news"]),
             reverse("addContent", args=["news"]),
             reverse("editContent", args=["news", self.draftNews.pk]),
@@ -269,6 +270,60 @@ class PreviewTests(SeededTestCase):
         self.assertEqual(self.client.post(previewUrl, {"newsTitle": "Changed"}).status_code, 405)
 
 
+class AuditTests(SeededTestCase):
+    def getLastEntry(self):
+        entry = AuditEntry.objects.first()
+        return (entry.username, entry.action, entry.itemType, entry.itemName)
+
+    def testContentChangesAreRecorded(self):
+        self.client.force_login(self.adminUser)
+        formData = {"newsTitle": "Story", "newsBody": "Text", "publishDate": "2026-12-14"}
+        self.client.post(reverse("addContent", args=["news"]), formData | {"status": "draft"})
+        self.assertEqual(self.getLastEntry(), ("admin", "Added", "news", "Story"))
+        newsId = News.objects.get(newsTitle="Story").pk
+        editUrl = reverse("editContent", args=["news", newsId])
+        for status, action in (
+            ("draft", "Edited"),
+            ("published", "Edited and published"),
+            ("draft", "Edited and unpublished"),
+        ):
+            self.client.post(editUrl, formData | {"status": status})
+            self.assertEqual(self.getLastEntry(), ("admin", action, "news", "Story"))
+        self.client.post(reverse("deleteContent", args=["news", newsId]))
+        self.assertEqual(self.getLastEntry(), ("admin", "Deleted", "news", "Story"))
+        self.assertEqual(AuditEntry.objects.count(), 5)
+
+    def testRejectedChangesAreNotRecorded(self):
+        self.client.force_login(self.editorUser)
+        self.client.post(reverse("addContent", args=["news"]), {"newsTitle": ""})
+        self.client.post(reverse("deleteContent", args=["news", self.draftNews.pk]))
+        self.assertFalse(AuditEntry.objects.exists())
+
+    def testSettingsAndDeletedMessagesAreRecorded(self):
+        self.client.force_login(self.adminUser)
+        settingsFields = [field.name for field in SiteSettings._meta.fields if field.name != "id"]
+        savedSettings = SiteSettings.objects.values(*settingsFields).get()
+        self.client.post(reverse("editSiteSettings"), savedSettings | {"heroImage": "", "aboutImage": ""})
+        self.assertEqual(self.getLastEntry(), ("admin", "Edited", "site settings", "UP Davao"))
+        contactMessage = ContactMessage.objects.first()
+        messageId, senderName = contactMessage.pk, str(contactMessage)
+        self.client.post(reverse("deleteMessage", args=[messageId]))
+        self.assertEqual(self.getLastEntry(), ("admin", "Deleted", "message", f"Message {messageId}"))
+        self.assertNotContains(self.client.get(reverse("auditLog")), senderName)
+
+    def testEntriesSurviveTheAccount(self):
+        self.client.force_login(self.editorUser)
+        self.client.post(
+            reverse("addContent", args=["news"]),
+            {"newsTitle": "Editor story", "newsBody": "Text", "publishDate": "2026-12-14"},
+        )
+        self.editorUser.delete()
+        self.client.force_login(self.adminUser)
+        response = self.client.get(reverse("auditLog"))
+        self.assertContains(response, "Editor story")
+        self.assertContains(response, "editor")
+
+
 class EditorTests(SeededTestCase):
     def setUp(self):
         self.client.force_login(self.editorUser)
@@ -288,7 +343,7 @@ class EditorTests(SeededTestCase):
         response = self.client.post(reverse("deleteContent", args=["news", self.draftNews.pk]))
         self.assertEqual(response.status_code, 403)
         self.assertTrue(News.objects.filter(pk=self.draftNews.pk).exists())
-        for urlName in ("messageList", "editSiteSettings"):
+        for urlName in ("messageList", "editSiteSettings", "auditLog"):
             self.assertEqual(self.client.get(reverse(urlName)).status_code, 403)
 
 

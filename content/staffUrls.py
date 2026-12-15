@@ -8,6 +8,7 @@ urlpatterns = [
     path("logout/", LogoutView.as_view(), name="staffLogout"),
     path("", staffViews.staffDashboard, name="staffDashboard"),
     path("settings/", staffViews.editSiteSettings, name="editSiteSettings"),
+    path("audit/", staffViews.AuditLogView.as_view(), name="auditLog"),
     path("messages/", staffViews.messageList, name="messageList"),
     path("messages/<int:messageId>/", staffViews.messageDetail, name="messageDetail"),
     path("messages/<int:messageId>/delete/", staffViews.deleteMessage, name="deleteMessage"),
