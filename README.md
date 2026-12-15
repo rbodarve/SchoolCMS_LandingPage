@@ -71,7 +71,7 @@ These passwords work only on a local copy. The live demo uses different ones.
 |---|---|---|
 | Add programs, news, events and testimonials | Yes, as drafts | Yes |
 | Edit content | Drafts only | Yes |
-| Publish and delete content | No | Yes |
+| Publish, delete and restore content | No | Yes |
 | Read contact messages | No | Yes |
 | Change the school name, hero, about text and contact details | No | Yes |
 | Add and deactivate staff accounts, change roles and reset passwords | No | Yes |
@@ -81,7 +81,8 @@ These passwords work only on a local copy. The live demo uses different ones.
 - Staff can preview a saved draft on the public page before it is published. Visitors cannot open the preview.
 - Staff can change their own password. This logs them out of other browsers. On the live demo, this page and the staff accounts page are read-only.
 - Uploaded images must be JPG or PNG files of up to 2 MB.
-- Replacing an image or deleting an item also deletes the old image file.
+- Deleted content can be restored as a draft, or deleted permanently. Deleted contact messages cannot be restored.
+- Replacing an image or permanently deleting an item also deletes the old image file.
 - The CMS menu shows Admins how many contact messages are unread.
 - The contact form has a hidden field that catches simple bots, and accepts 5 messages per address every 15 minutes.
 - The log in page blocks an address for up to 15 minutes after 10 failed attempts.

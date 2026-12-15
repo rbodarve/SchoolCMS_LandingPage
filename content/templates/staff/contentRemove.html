@@ -1,0 +1,13 @@
+{% extends "staff/base.html" %}
+{% block title %}Delete {{ contentName }} permanently{% endblock %}
+{% block main %}
+<h1>Delete this {{ contentName }} permanently?</h1>
+<p>“{{ object }}” and its image will be removed from the CMS. This cannot be undone.</p>
+<form method="post">
+  {% csrf_token %}
+  <div class="formActions">
+    <button class="mainButton" type="submit">Delete permanently</button>
+    <a href="{% url 'deletedList' contentSlug %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

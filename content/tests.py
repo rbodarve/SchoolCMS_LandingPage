@@ -210,6 +210,8 @@ class StaffAccessTests(SeededTestCase):
             reverse("addContent", args=["news"]),
             reverse("editContent", args=["news", self.draftNews.pk]),
             reverse("deleteContent", args=["news", self.draftNews.pk]),
+            reverse("deletedList", args=["news"]),
+            reverse("removeContent", args=["news", self.draftNews.pk]),
         ]
         for staffUrl in staffUrls:
             with self.subTest(staffUrl=staffUrl):
@@ -480,6 +482,68 @@ class StaffAccountTests(SeededTestCase):
         self.assertEqual(User.objects.count(), 2)
 
 
+class UndoDeleteTests(SeededTestCase):
+    def setUp(self):
+        self.client.force_login(self.adminUser)
+
+    def getUrl(self, urlName, contentSlug, contentItem):
+        return reverse(urlName, args=[contentSlug, contentItem.pk])
+
+    def testDeletedItemsOfEachTypeCanBeRestored(self):
+        Testimonial.objects.exclude(pk=Testimonial.objects.first().pk).delete()
+        for contentSlug, contentModel in CONTENT_MODELS.items():
+            with self.subTest(contentSlug=contentSlug):
+                contentItem = contentModel.objects.published().first()
+                itemName = str(contentItem)
+                listUrl, deletedUrl = (reverse(name, args=[contentSlug]) for name in ("contentList", "deletedList"))
+                self.client.post(self.getUrl("deleteContent", contentSlug, contentItem))
+                self.client.get(listUrl)  # shows and clears the notice, which names the item
+                self.assertNotContains(self.client.get(listUrl), itemName)
+                self.assertNotIn(contentItem, contentModel.objects.published())
+                self.assertContains(self.client.get(deletedUrl), itemName)
+
+                self.client.post(self.getUrl("restoreContent", contentSlug, contentItem))
+                contentItem.refresh_from_db()
+                self.assertEqual(contentItem.status, "draft")
+                self.assertContains(self.client.get(listUrl), itemName)
+                self.assertNotContains(self.client.get(deletedUrl), itemName)
+
+    def testDeletedItemCannotBeOpened(self):
+        self.client.post(self.getUrl("deleteContent", "news", self.publishedNews))
+        self.assertEqual(self.client.get(reverse("newsDetail", args=[self.publishedNews.pk])).status_code, 404)
+        for urlName in ("editContent", "previewContent", "deleteContent"):
+            self.assertEqual(self.client.get(self.getUrl(urlName, "news", self.publishedNews)).status_code, 404)
+
+    def testOnlyPermanentDeleteRemovesTheImage(self):
+        newsImage = self.publishedNews.newsImage
+        self.client.post(self.getUrl("deleteContent", "news", self.publishedNews))
+        self.assertTrue(newsImage.storage.exists(newsImage.name))
+        self.client.post(self.getUrl("removeContent", "news", self.publishedNews))
+        self.assertFalse(newsImage.storage.exists(newsImage.name))
+        self.assertFalse(News.objects.filter(pk=self.publishedNews.pk).exists())
+        self.assertEqual(
+            list(AuditEntry.objects.values_list("action", flat=True)), ["Deleted permanently", "Deleted"]
+        )
+
+    def testItemsThatAreNotDeletedCannotBeRemovedOrRestored(self):
+        for urlName in ("removeContent", "restoreContent"):
+            response = self.client.post(self.getUrl(urlName, "news", self.publishedNews))
+            self.assertEqual(response.status_code, 404)
+        self.publishedNews.refresh_from_db()
+        self.assertEqual(self.publishedNews.status, "published")
+
+    def testEditorsAreRefused(self):
+        self.client.post(self.getUrl("deleteContent", "news", self.draftNews))
+        self.client.force_login(self.editorUser)
+        self.assertEqual(self.client.get(reverse("deletedList", args=["news"])).status_code, 403)
+        for urlName in ("removeContent", "restoreContent"):
+            self.assertEqual(self.client.post(self.getUrl(urlName, "news", self.draftNews)).status_code, 403)
+        self.draftNews.refresh_from_db()
+        self.assertEqual(self.draftNews.status, "deleted")
+        listedItems = self.client.get(reverse("contentList", args=["news"])).context["object_list"]
+        self.assertNotIn(self.draftNews, listedItems)
+
+
 class EditorTests(SeededTestCase):
     def setUp(self):
         self.client.force_login(self.editorUser)
@@ -561,13 +625,6 @@ class AdminTests(SeededTestCase):
                     {"newsImage": SimpleUploadedFile(f"photo.{imageFormat.lower()}", imageContent)},
                 )
                 self.assertIn("newsImage", response.context["form"].errors)
-
-    def testImageFilesAreDeletedWithTheirItem(self):
-        newsImage = self.publishedNews.newsImage
-        imageName, storage = newsImage.name, newsImage.storage
-        self.assertTrue(storage.exists(imageName))
-        self.client.post(reverse("deleteContent", args=["news", self.publishedNews.pk]))
-        self.assertFalse(storage.exists(imageName))
 
     def testReplacedImageIsDeleted(self):
         program = Program.objects.exclude(programImage="").first()

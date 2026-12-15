@@ -36,6 +36,7 @@ class PublishableContent(ImageOwner):
     DRAFT = "draft"
     PUBLISHED = "published"
     STATUS_CHOICES = [(DRAFT, "Draft"), (PUBLISHED, "Published")]
+    DELETED = "deleted"  # Not a choice, so that a form cannot set it.
 
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=DRAFT)
     updatedAt = models.DateTimeField(auto_now=True)

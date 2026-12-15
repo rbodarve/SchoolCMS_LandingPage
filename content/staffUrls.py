@@ -18,7 +18,10 @@ urlpatterns = [
     path("messages/<int:messageId>/delete/", staffViews.deleteMessage, name="deleteMessage"),
     path("<slug:contentSlug>/", staffViews.ContentListView.as_view(), name="contentList"),
     path("<slug:contentSlug>/add/", staffViews.ContentCreateView.as_view(), name="addContent"),
+    path("<slug:contentSlug>/deleted/", staffViews.DeletedListView.as_view(), name="deletedList"),
     path("<slug:contentSlug>/<int:pk>/edit/", staffViews.ContentUpdateView.as_view(), name="editContent"),
     path("<slug:contentSlug>/<int:pk>/preview/", staffViews.ContentPreviewView.as_view(), name="previewContent"),
     path("<slug:contentSlug>/<int:pk>/delete/", staffViews.ContentDeleteView.as_view(), name="deleteContent"),
+    path("<slug:contentSlug>/<int:pk>/restore/", staffViews.ContentRestoreView.as_view(), name="restoreContent"),
+    path("<slug:contentSlug>/<int:pk>/remove/", staffViews.ContentRemoveView.as_view(), name="removeContent"),
 ]

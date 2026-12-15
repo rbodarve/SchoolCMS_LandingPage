@@ -1,0 +1,27 @@
+{% extends "staff/base.html" %}
+{% block title %}Deleted {{ contentNamePlural }}{% endblock %}
+{% block main %}
+<h1>Deleted {{ contentNamePlural }}</h1>
+{% if object_list %}
+<table>
+  <thead><tr><th>Title</th><th>Deleted</th><th></th></tr></thead>
+  <tbody>
+    {% for contentItem in object_list %}
+    <tr>
+      <td>{{ contentItem }}</td>
+      <td>{{ contentItem.updatedAt|date:"M j, g:i A" }}</td>
+      <td class="rowActions">
+        <form method="post" action="{% url 'restoreContent' contentSlug contentItem.pk %}">{% csrf_token %}<button type="submit" aria-label="Restore {{ contentItem }}">Restore</button></form>
+        <a href="{% url 'removeContent' contentSlug contentItem.pk %}" aria-label="Delete {{ contentItem }} permanently">Delete permanently</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "staff/pageLinks.html" %}
+<p class="hint">A restored item becomes a draft, so you can check it before you publish it.</p>
+{% else %}
+<p>There are no deleted items.</p>
+{% endif %}
+<p><a href="{% url 'contentList' contentSlug %}">Back to {{ contentNamePlural }}</a></p>
+{% endblock %}

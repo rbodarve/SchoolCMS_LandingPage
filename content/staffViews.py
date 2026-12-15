@@ -12,7 +12,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
-from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
+from django.views.generic.detail import SingleObjectMixin
 
 from .attempts import getClientAddress, startAttempt
 from .forms import StaffAccountForm, StaffForm
@@ -102,7 +103,7 @@ class ContentMixin(PermissionRequiredMixin):
         return [f"content.{self.permissionAction}_{self.contentModel._meta.model_name}"]
 
     def get_queryset(self):
-        return self.contentModel.objects.all()
+        return self.contentModel.objects.exclude(status=PublishableContent.DELETED)
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(
@@ -166,9 +167,45 @@ class ContentDeleteView(ContentMixin, DeleteView):
     template_name = "staff/contentDelete.html"
 
     def form_valid(self, form):
-        response = super().form_valid(form)
+        self.object.status = PublishableContent.DELETED
+        self.object.save()
         recordChange(self.request, "Deleted", self.contentModel._meta.verbose_name, str(self.object))
-        messages.success(self.request, f"Deleted “{self.object}”.")
+        messages.success(self.request, f"Deleted “{self.object}”. You can restore it from the deleted items.")
+        return redirect(self.get_success_url())
+
+
+class DeletedContentMixin(ContentMixin):
+    permissionAction = "delete"
+
+    def get_queryset(self):
+        return self.contentModel.objects.filter(status=PublishableContent.DELETED).order_by("-updatedAt")
+
+    def get_success_url(self):
+        return reverse("deletedList", args=[self.contentSlug])
+
+
+class DeletedListView(DeletedContentMixin, ListView):
+    template_name = "staff/deletedList.html"
+    paginate_by = 20
+
+
+class ContentRestoreView(DeletedContentMixin, SingleObjectMixin, View):
+    def post(self, request, *args, **kwargs):
+        contentItem = self.get_object()
+        contentItem.status = PublishableContent.DRAFT
+        contentItem.save()
+        recordChange(request, "Restored", self.contentModel._meta.verbose_name, str(contentItem))
+        messages.success(request, f"Restored “{contentItem}” as a draft.")
+        return redirect(self.get_success_url())
+
+
+class ContentRemoveView(DeletedContentMixin, DeleteView):
+    template_name = "staff/contentRemove.html"
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        recordChange(self.request, "Deleted permanently", self.contentModel._meta.verbose_name, str(self.object))
+        messages.success(self.request, f"Deleted “{self.object}” permanently.")
         return response
 
 

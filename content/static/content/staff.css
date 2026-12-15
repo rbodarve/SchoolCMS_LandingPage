@@ -88,6 +88,8 @@ th { padding: 8px 12px 8px 0; border-bottom: 2px solid var(--ink); text-align: l
 td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .rowActions { text-align: right; white-space: nowrap; }
 .rowActions a { margin-left: 14px; }
+.rowActions form { display: inline; }
+.rowActions button { padding: 0; border: 0; background: none; color: var(--maroon); font: inherit; text-decoration: underline; cursor: pointer; }
 .status.published { color: var(--green); font-weight: 600; }
 .status.draft { color: #8a5a00; }
 .unread td { font-weight: 600; }

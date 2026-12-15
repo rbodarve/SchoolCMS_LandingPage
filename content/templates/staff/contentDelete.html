@@ -2,7 +2,7 @@
 {% block title %}Delete {{ contentName }}{% endblock %}
 {% block main %}
 <h1>Delete this {{ contentName }}?</h1>
-<p>“{{ object }}” will be removed from the CMS and the landing page. This cannot be undone.</p>
+<p>“{{ object }}” will be removed from the landing page. You can restore it later from the deleted items.</p>
 <form method="post">
   {% csrf_token %}
   <div class="formActions">

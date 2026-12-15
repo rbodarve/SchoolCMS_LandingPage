@@ -31,5 +31,9 @@
 {% else %}
 <p>Nothing here yet.</p>
 {% endif %}
-{% if not canPublish %}<p class="hint">Published items can be changed only by an Admin.</p>{% endif %}
+{% if canPublish %}
+<p><a href="{% url 'deletedList' contentSlug %}">Deleted {{ contentNamePlural }}</a></p>
+{% else %}
+<p class="hint">Published items can be changed only by an Admin.</p>
+{% endif %}
 {% endblock %}
