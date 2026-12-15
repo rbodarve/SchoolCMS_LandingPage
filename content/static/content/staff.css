@@ -55,6 +55,7 @@ h2 { margin: 36px 0 12px; color: var(--green); font-size: 20px; }
   text-decoration: none;
 }
 .sideMenu a:hover { background: #f5f5f5; }
+.badge { padding: 1px 7px; border-radius: 9px; background: var(--maroon); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .sideMenu a[aria-current] { border-left-color: var(--maroon); color: var(--maroon); font-weight: 600; }
 main { flex: 1; min-width: 0; max-width: 980px; padding: 28px 32px 60px; }
 

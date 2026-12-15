@@ -82,6 +82,7 @@ These passwords work only on a local copy. The live demo uses different ones.
 - Staff can change their own password. This logs them out of other browsers. On the live demo, this page and the staff accounts page are read-only.
 - Uploaded images must be JPG or PNG files of up to 2 MB.
 - Replacing an image or deleting an item also deletes the old image file.
+- The CMS menu shows Admins how many contact messages are unread.
 - The contact form has a hidden field that catches simple bots, and accepts 5 messages per address every 15 minutes.
 - The log in page blocks an address for up to 15 minutes after 10 failed attempts.
 

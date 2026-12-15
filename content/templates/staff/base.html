@@ -29,7 +29,7 @@
       <a href="{% url 'contentList' 'events' %}" {% if contentSlug == 'events' %}aria-current="page"{% endif %}>Events</a>
       <a href="{% url 'contentList' 'testimonials' %}" {% if contentSlug == 'testimonials' %}aria-current="page"{% endif %}>Testimonials</a>
       {% if perms.content.view_contactmessage %}
-      <a href="{% url 'messageList' %}" {% if 'messages' in request.path %}aria-current="page"{% endif %}>Messages</a>
+      <a href="{% url 'messageList' %}" {% if 'messages' in request.path %}aria-current="page"{% endif %}>Messages{% with newCount=unreadCount %}{% if newCount %} <span class="badge">{{ newCount }} new</span>{% endif %}{% endwith %}</a>
       {% endif %}
       {% if perms.content.change_sitesettings %}
       <a href="{% url 'editSiteSettings' %}" {% if 'settings' in request.path %}aria-current="page"{% endif %}>Site settings</a>

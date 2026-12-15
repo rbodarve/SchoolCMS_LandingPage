@@ -587,6 +587,21 @@ class AdminTests(SeededTestCase):
         self.assertContains(self.client.get(reverse("landingPage")), "A new heading")
         self.assertTrue(SiteSettings.objects.get().heroImage)
 
+    def testMenuShowsUnreadMessagesToAdminsOnly(self):
+        ContactMessage.objects.update(isRead=True)
+        pageUrl = reverse("contentList", args=["news"])
+        self.assertNotContains(self.client.get(pageUrl), "badge")
+        self.client_class().post(
+            reverse("landingPage"),
+            {"senderFirstName": "Ana", "senderLastName": "Reyes", "senderEmail": "ana@example.com", "messageText": "Hi"},
+        )
+        self.assertContains(self.client.get(pageUrl), '<span class="badge">1 new</span>')
+        messageUrl = reverse("messageDetail", args=[ContactMessage.objects.get(isRead=False).pk])
+        self.client.force_login(self.editorUser)
+        self.assertNotContains(self.client.get(pageUrl), "badge")
+        self.client.force_login(self.adminUser)
+        self.assertNotContains(self.client.get(messageUrl), "badge")
+
     def testOpeningAMessageMarksItRead(self):
         contactMessage = ContactMessage.objects.get()
         self.client.get(reverse("messageDetail", args=[contactMessage.pk]))

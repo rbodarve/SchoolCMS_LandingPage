@@ -258,7 +258,6 @@ def staffDashboard(request):
         {
             "contentCounts": contentCounts,
             "draftItems": draftItems,
-            "unreadCount": ContactMessage.objects.filter(isRead=False).count(),
         },
     )
 
