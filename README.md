@@ -91,16 +91,6 @@ https://www.figma.com/proto/AzVXM0PmtY4qMdKaXpNkOi/SchoolCMS_Prototype?page-id=2
 
 On the live demo, the password and staff accounts pages are read-only.
 
-## Screenshots
-
-![The landing page](screenshots/landingPage.jpg)
-
-![The CMS dashboard](screenshots/dashboard.jpg)
-
-![Editing a news item](screenshots/editNews.jpg)
-
-![The audit log](screenshots/auditLog.jpg)
-
 ## Credits
 
 - Visual style inspired by the [UP Mindanao website](https://upmin.edu.ph). Its seal, text and code are not used.
