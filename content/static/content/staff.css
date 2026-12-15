@@ -109,6 +109,7 @@ td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-a
   font: inherit;
 }
 .formField textarea { height: 150px; resize: vertical; }
+.formField input:disabled { background: #eee; color: var(--grey); cursor: not-allowed; }
 .formField.hasError :is(input, select, textarea) { border-color: var(--error); }
 .errorlist { margin: 4px 0 12px; padding: 0; color: var(--error); list-style: none; }
 .formError { padding: 10px 14px; border-left: 4px solid var(--error); background: #fdf0f2; }

@@ -1,5 +1,6 @@
 import logging
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import AuthenticationForm
@@ -57,7 +58,19 @@ class StaffPasswordView(PasswordChangeView):
     template_name = "staff/passwordForm.html"
     success_url = reverse_lazy("staffDashboard")
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        for field in form.fields.values():
+            field.disabled = settings.IS_HOSTED
+        return form
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(isReadOnly=settings.IS_HOSTED, **kwargs)
+
     def post(self, request, *args, **kwargs):
+        # The live demo is shared, so one visitor must not lock out the others.
+        if settings.IS_HOSTED:
+            return self.http_method_not_allowed(request)
         self.passwordAttempt = startAttempt(request, "password", MAXIMUM_FAILED_LOGINS)
         if self.passwordAttempt is None:
             logger.warning("Password change blocked: address %s", getClientAddress(request))

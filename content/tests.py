@@ -349,6 +349,15 @@ class PasswordChangeTests(SeededTestCase):
         entry = AuditEntry.objects.get()
         self.assertEqual((entry.username, entry.action, entry.itemType), ("editor", "Changed password", "account"))
 
+    @override_settings(IS_HOSTED=True)
+    def testLiveDemoPageIsReadOnly(self):
+        self.client.force_login(self.editorUser)
+        response = self.client.get(reverse("changePassword"))
+        self.assertContains(response, "read-only for demo purposes")
+        self.assertNotContains(response, '<button class="mainButton"')
+        self.assertEqual(self.changePassword("upDavaoEditor1", self.newPassword).status_code, 405)
+        self.assertTrue(self.client_class().login(username="editor", password="upDavaoEditor1"))
+
     def testOldPasswordGuessesAreLimited(self):
         self.client.force_login(self.editorUser)
         for _ in range(MAXIMUM_FAILED_LOGINS):
