@@ -202,6 +202,7 @@ class StaffAccessTests(SeededTestCase):
             reverse("messageList"),
             reverse("messageDetail", args=[1]),
             reverse("auditLog"),
+            reverse("changePassword"),
             reverse("contentList", args=["news"]),
             reverse("addContent", args=["news"]),
             reverse("editContent", args=["news", self.draftNews.pk]),
@@ -322,6 +323,44 @@ class AuditTests(SeededTestCase):
         response = self.client.get(reverse("auditLog"))
         self.assertContains(response, "Editor story")
         self.assertContains(response, "editor")
+
+
+class PasswordChangeTests(SeededTestCase):
+    newPassword = "jeepneyStop42"
+
+    def changePassword(self, oldPassword, newPassword):
+        return self.client.post(
+            reverse("changePassword"),
+            {"old_password": oldPassword, "new_password1": newPassword, "new_password2": newPassword},
+        )
+
+    def testPasswordChangeEndsOtherSessions(self):
+        otherBrowser = self.client_class()
+        for browser in (self.client, otherBrowser):
+            browser.force_login(self.editorUser)
+        response = self.changePassword("upDavaoEditor1", self.newPassword)
+        self.assertRedirects(response, reverse("staffDashboard"))
+        self.assertEqual(otherBrowser.get(reverse("staffDashboard")).status_code, 302)
+        self.assertFalse(self.client_class().login(username="editor", password="upDavaoEditor1"))
+        self.assertTrue(self.client_class().login(username="editor", password=self.newPassword))
+        entry = AuditEntry.objects.get()
+        self.assertEqual((entry.username, entry.action, entry.itemType), ("editor", "Changed password", "account"))
+
+    def testOldPasswordGuessesAreLimited(self):
+        self.client.force_login(self.editorUser)
+        for _ in range(MAXIMUM_FAILED_LOGINS):
+            self.assertEqual(self.changePassword("wrong", self.newPassword).status_code, 200)
+        response = self.changePassword("upDavaoEditor1", self.newPassword)
+        self.assertContains(response, "Too many failed attempts", status_code=429)
+        self.assertTrue(self.client_class().login(username="editor", password="upDavaoEditor1"))
+
+    def testWrongOldOrWeakNewPasswordIsRejected(self):
+        self.client.force_login(self.editorUser)
+        for oldPassword, newPassword in (("wrong", self.newPassword), ("upDavaoEditor1", "12345")):
+            with self.subTest(newPassword=newPassword):
+                self.assertContains(self.changePassword(oldPassword, newPassword), "Nothing was saved")
+        self.assertTrue(self.client_class().login(username="editor", password="upDavaoEditor1"))
+        self.assertFalse(AuditEntry.objects.exists())
 
 
 class EditorTests(SeededTestCase):

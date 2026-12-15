@@ -36,6 +36,8 @@
       {% url 'auditLog' as auditUrl %}
       <a href="{{ auditUrl }}" {% if request.path == auditUrl %}aria-current="page"{% endif %}>Audit log</a>
       {% endif %}
+      {% url 'changePassword' as passwordUrl %}
+      <a href="{{ passwordUrl }}" {% if request.path == passwordUrl %}aria-current="page"{% endif %}>Change password</a>
     </nav>
     {% endif %}
     <main>

@@ -4,11 +4,11 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.mixins import PermissionRequiredMixin
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
@@ -50,6 +50,27 @@ class StaffLoginView(LoginView):
         username = form.cleaned_data.get("username")
         logger.warning("Login failed: username %r, address %s", username, getClientAddress(self.request))
         return super().form_invalid(form)
+
+
+class StaffPasswordView(PasswordChangeView):
+    template_name = "staff/passwordForm.html"
+    success_url = reverse_lazy("staffDashboard")
+
+    def post(self, request, *args, **kwargs):
+        self.passwordAttempt = startAttempt(request, "password", MAXIMUM_FAILED_LOGINS)
+        if self.passwordAttempt is None:
+            logger.warning("Password change blocked: address %s", getClientAddress(request))
+            # An empty form, so the page does not reveal whether the old password was right.
+            pageContext = self.get_context_data(form=self.form_class(request.user), isLimited=True)
+            return self.render_to_response(pageContext, status=429)
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        self.passwordAttempt.delete()
+        response = super().form_valid(form)
+        recordChange(self.request, "Changed password", "account", self.request.user.get_username())
+        messages.success(self.request, "Changed your password.")
+        return response
 
 
 class ContentMixin(PermissionRequiredMixin):

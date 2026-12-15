@@ -78,6 +78,7 @@ These passwords work only on a local copy. The live demo uses different ones.
 
 - The landing page shows only published content. News appears from its publish date, and events stay until the end of their day.
 - Staff can preview a saved draft on the public page before it is published. Visitors cannot open the preview.
+- Staff can change their own password. This logs them out of other browsers.
 - Uploaded images must be JPG or PNG files of up to 2 MB.
 - Replacing an image or deleting an item also deletes the old image file.
 - The contact form has a hidden field that catches simple bots, and accepts 5 messages per address every 15 minutes.

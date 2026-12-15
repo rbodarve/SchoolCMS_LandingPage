@@ -6,6 +6,7 @@ from . import staffViews
 urlpatterns = [
     path("login/", staffViews.StaffLoginView.as_view(), name="staffLogin"),
     path("logout/", LogoutView.as_view(), name="staffLogout"),
+    path("password/", staffViews.StaffPasswordView.as_view(), name="changePassword"),
     path("", staffViews.staffDashboard, name="staffDashboard"),
     path("settings/", staffViews.editSiteSettings, name="editSiteSettings"),
     path("audit/", staffViews.AuditLogView.as_view(), name="auditLog"),

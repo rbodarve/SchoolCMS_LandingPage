@@ -5,7 +5,7 @@
 <div class="formField{% if field.errors %} hasError{% endif %}">
   {{ field.label_tag }}
   {{ field }}
-  {% if field.help_text %}<p class="hint">{{ field.help_text }}</p>{% endif %}
+  {% if field.help_text %}<div class="hint">{{ field.help_text }}</div>{% endif %}
   {{ field.errors }}
 </div>
 {% endfor %}
